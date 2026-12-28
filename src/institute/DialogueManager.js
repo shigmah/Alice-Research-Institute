@@ -1,5 +1,12 @@
 import { DialogueCatalog } from "./DialogueCatalog.js";
 
+let conversationSequence = 0;
+
+function createConversationId(characterId) {
+  conversationSequence += 1;
+  return `CONVERSATION_${characterId}_${Date.now()}_${conversationSequence}`;
+}
+
 export class DialogueManager {
   constructor({
     gameState,
@@ -24,9 +31,13 @@ export class DialogueManager {
     if (!character) return null;
 
     const memories = this.gameState.researchInstituteData?.memories ?? [];
+    const legacyTitle = `${character.name}に話しかけた`;
     const hasPreviousConversation = memories.some(memory =>
-      memory.eventCategory === "conversation" &&
-      this.catalog.belongsToCharacter(memory.relatedConversationId, characterId)
+      memory.eventCategory === "conversation" && (
+        (typeof memory.relatedConversationId === "string" &&
+          memory.relatedConversationId.startsWith(`CONVERSATION_${characterId}_`)) ||
+        memory.title === legacyTitle
+      )
     );
     const trigger = hasPreviousConversation ? "repeat" : "first";
     const dialogue = this.catalog.getDialogueForCharacter(characterId, trigger);
@@ -35,6 +46,7 @@ export class DialogueManager {
     this.activeDialogue = {
       characterId,
       dialogueId: dialogue.dialogueId,
+      conversationId: createConversationId(characterId),
       lineIndex: 0
     };
     return this.getCurrentDialogue();
@@ -52,6 +64,7 @@ export class DialogueManager {
     return {
       character,
       dialogueId: dialogue.dialogueId,
+      conversationId: this.activeDialogue.conversationId,
       title: dialogue.title,
       lines: dialogue.lines,
       lineIndex,
@@ -76,7 +89,7 @@ export class DialogueManager {
       eventCategory: "conversation",
       title: `${current.character.name}と会話した`,
       description: `${current.character.name}と「${current.title}」について会話した。`,
-      relatedConversationId: current.dialogueId
+      relatedConversationId: current.conversationId
     };
 
     this.activeDialogue = null;
