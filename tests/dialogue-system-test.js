@@ -128,9 +128,10 @@ try {
     researchStartedLine = dialogueManager.advance();
   }
   const researchStartedMemory = dialogueManager.finish();
-  assert.match(
-    researchStartedMemory.relatedConversationId,
-    /^CONVERSATION_future_alice_future_alice\\.research-started_/,
+  assert.ok(
+    researchStartedMemory.relatedConversationId.startsWith(
+      "CONVERSATION_future_alice_future_alice.research-started_"
+    ),
     "the completed research-start conversation is stored with a unique reference"
   );
 
