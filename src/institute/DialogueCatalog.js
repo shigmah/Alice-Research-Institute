@@ -98,6 +98,18 @@ const DEFAULT_DIALOGUES = [
     ]
   },
   {
+    dialogueId: "future_alice.experiment-result-registered",
+    characterId: "future_alice",
+    trigger: "experiment_result_registered",
+    themeId: "maneki-neko-appearance-probability",
+    title: "実験結果を受け取って",
+    lines: [
+      { speaker: "FUTURE アリス", text: "実験結果が記録されたのですね。成功か失敗かだけでなく、どのような条件で得られた結果なのかも大切です。" },
+      { speaker: "FUTURE アリス", text: "一度の結果だけでは、偶然のばらつきと本当の傾向を区別するのは難しいでしょう。" },
+      { speaker: "FUTURE アリス", text: "記録を重ね、必要なら分析の方法も確かめながら、慎重に見ていきましょう。" }
+    ]
+  },
+  {
     dialogueId: "future_alice.daily",
     characterId: "future_alice",
     trigger: "repeat",
@@ -141,7 +153,7 @@ export class DialogueCatalog {
       if (!this.getCharacter(dialogue.characterId)) {
         throw new Error(`Unknown characterId: ${dialogue.characterId}`);
       }
-      if (!["first", "repeat", "research_theme_discovered", "research_started"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
+      if (!["first", "repeat", "research_theme_discovered", "research_started", "experiment_result_registered"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
         throw new Error(`Invalid dialogue definition: ${dialogue.dialogueId}`);
       }
       if (dialogue.trigger === "research_theme_discovered" &&
