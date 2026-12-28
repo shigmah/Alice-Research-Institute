@@ -128,6 +128,8 @@ try {
     researchStartedLine = dialogueManager.advance();
   }
   const researchStartedMemory = dialogueManager.finish();
+  assert.equal(researchStartedMemory.relatedThemeId, targetThemeId,
+    "the research-start Memory is linked to its research theme");
   assert.ok(
     researchStartedMemory.relatedConversationId.startsWith(
       "CONVERSATION_future_alice_future_alice.research-started_"
