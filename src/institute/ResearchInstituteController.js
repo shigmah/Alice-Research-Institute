@@ -85,6 +85,40 @@ export class ResearchInstituteController {
     return processed;
   }
 
+  recordStatisticsAnalysis(themeId, analysis) {
+    if (typeof themeId !== "string" || !themeId.trim() ||
+        !analysis || analysis.themeId !== themeId) {
+      return null;
+    }
+
+    const memories = this.gameState.researchInstituteData.memories;
+    const existing = memories.find(memory =>
+      memory.eventCategory === "observation" &&
+      memory.title === "統計分析を実行した" &&
+      memory.relatedThemeId === themeId
+    );
+    if (existing) return existing;
+
+    const memory = this.memoryManager.recordAutomaticMemory({
+      eventCategory: "observation",
+      title: "統計分析を実行した",
+      description: `統計分析を実行した。対象実験：${analysis.experimentCount ?? 0}件、第1フェーズの出目：${analysis.faceObservationCount ?? 0}回。`,
+      relatedThemeId: themeId,
+      occurredAt: typeof analysis.generatedAt === "string"
+        ? analysis.generatedAt
+        : undefined
+    });
+
+    const entry = this.gameState.researchInstituteData.researchEntries
+      .find(item => item.themeId === themeId);
+    if (entry && memory && !entry.memoryIds.includes(memory.memoryId)) {
+      entry.memoryIds.push(memory.memoryId);
+    }
+
+    this.notifyChanged();
+    return memory;
+  }
+
   recordAutomaticMemory(event) {
     const memory = this.memoryManager.recordAutomaticMemory(event);
     this.notifyChanged();
