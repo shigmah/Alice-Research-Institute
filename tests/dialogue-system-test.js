@@ -37,8 +37,8 @@ try {
     session = dialogueManager.advance();
   }
   const firstMemory = dialogueManager.finish();
-  assert.equal(firstMemory.relatedConversationId, "alice.first",
-    "the completed scenario ID is stored in relatedConversationId");
+  assert.match(firstMemory.relatedConversationId, /^CONVERSATION_alice_/,
+    "a unique conversation event ID is stored in relatedConversationId");
   assert.equal(state.researchInstituteData.memories.length, 1,
     "one Memory is recorded after completing the conversation");
   assert.equal(state.researchInstituteData.memories[0].eventCategory, "conversation");
@@ -66,8 +66,8 @@ try {
   const saved = JSON.parse(storage.get("dialogue-system-test"));
   assert.equal(
     saved.gameState.researchInstituteData.memories[0].relatedConversationId,
-    "alice.first",
-    "the conversation link is included in the existing save data"
+    firstMemory.relatedConversationId,
+    "the unique conversation link is included in the existing save data"
   );
 
   const restoredState = new GameState();
@@ -78,8 +78,8 @@ try {
     "the existing SaveManager restores conversation Memory");
   assert.equal(
     restoredState.researchInstituteData.memories[0].relatedConversationId,
-    "alice.first",
-    "the scenario reference survives save and load"
+    firstMemory.relatedConversationId,
+    "the conversation reference survives save and load"
   );
 
   console.log("Dialogue system tests: PASS");
