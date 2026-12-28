@@ -187,6 +187,7 @@ try {
   const afterReload = restoredServices.dialogueManager.start("alice");
   assert.equal(afterReload.dialogueId, "alice.daily",
     "a completed research discovery conversation is not repeated after reload");
+  restoredServices.dialogueManager.cancel();
   const futureAfterReload = restoredServices.dialogueManager.start("future_alice");
   assert.equal(futureAfterReload.dialogueId, "future_alice.daily",
     "a completed research-start conversation is not repeated after reload"); 
