@@ -160,9 +160,9 @@ export class DialogueCatalog {
           (typeof dialogue.themeId !== "string" || !dialogue.themeId.trim())) {
         throw new Error(`Research discovery dialogue requires themeId: ${dialogue.dialogueId}`);
       }
-      if (dialogue.trigger === "research_started" &&
+      if (["research_started", "experiment_result_registered"].includes(dialogue.trigger) &&
           (typeof dialogue.themeId !== "string" || !dialogue.themeId.trim())) {
-        throw new Error(`Research start dialogue requires themeId: ${dialogue.dialogueId}`);
+        throw new Error(`Research event dialogue requires themeId: ${dialogue.dialogueId}`);
       }
     }
   }
