@@ -59,6 +59,13 @@ export class DialogueManager {
           if (item.trigger === "experiment_result_registered") {
             return challengeResults.some(result => result.themeId === item.themeId);
           }
+          if (item.trigger === "statistics_analysis_completed") {
+            return memories.some(memory =>
+              memory.eventCategory === "observation" &&
+              memory.title === "統計分析を実行した" &&
+              memory.relatedThemeId === item.themeId
+            );
+          }
 
           const progress = themeProgress.find(entry => entry.themeId === item.themeId);
           if (!progress) return false;
