@@ -283,6 +283,7 @@ export class ResearchInstituteScreen {
       this.analysis = analysis;
       this.monteCarlo = null;
       this.notice = `統計分析が完了しました。出目標本数：${analysis.faceObservationCount}回。`;
+      this.controller.recordStatisticsAnalysis(themeId, analysis);
     } catch (error) {
       this.analysis = null;
       const detail = error instanceof Error ? error.message : String(error);
