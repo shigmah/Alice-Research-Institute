@@ -2,9 +2,9 @@ import { DialogueCatalog } from "./DialogueCatalog.js";
 
 let conversationSequence = 0;
 
-function createConversationId(characterId) {
+function createConversationId(characterId, dialogueId) {
   conversationSequence += 1;
-  return `CONVERSATION_${characterId}_${Date.now()}_${conversationSequence}`;
+  return `CONVERSATION_${characterId}_${dialogueId}_${Date.now()}_${conversationSequence}`;
 }
 
 export class DialogueManager {
@@ -39,14 +39,43 @@ export class DialogueManager {
         memory.title === legacyTitle
       )
     );
-    const trigger = hasPreviousConversation ? "repeat" : "first";
-    const dialogue = this.catalog.getDialogueForCharacter(characterId, trigger);
+    let dialogue = null;
+
+    // 初回の挨拶を済ませた後、未読の研究テーマ発見会話を通常会話より優先する。
+    if (hasPreviousConversation) {
+      const discoveredThemeIds = new Set(
+        (this.gameState.researchInstituteData?.themeProgress ?? [])
+          .filter(progress => progress.status !== "undiscovered")
+          .map(progress => progress.themeId)
+      );
+      const availableEventDialogues = this.catalog.getDialoguesForCharacter(characterId)
+        .filter(item =>
+          item.trigger === "research_theme_discovered" &&
+          discoveredThemeIds.has(item.themeId)
+        );
+
+      dialogue = availableEventDialogues.find(item => {
+        const scenarioPrefix = `CONVERSATION_${characterId}_${item.dialogueId}_`;
+        return !memories.some(memory =>
+          memory.eventCategory === "conversation" &&
+          typeof memory.relatedConversationId === "string" &&
+          memory.relatedConversationId.startsWith(scenarioPrefix)
+        );
+      }) ?? null;
+    }
+
+    if (!dialogue) {
+      dialogue = this.catalog.getDialogueForCharacter(
+        characterId,
+        hasPreviousConversation ? "repeat" : "first"
+      );
+    }
     if (!dialogue) return null;
 
     this.activeDialogue = {
       characterId,
       dialogueId: dialogue.dialogueId,
-      conversationId: createConversationId(characterId),
+      conversationId: createConversationId(characterId, dialogue.dialogueId),
       lineIndex: 0
     };
     return this.getCurrentDialogue();
