@@ -142,11 +142,62 @@ try {
     "the research-start special dialogue is not repeated");
   dialogueManager.cancel();
 
+  // 実際のChallengeCoordinator経由で実験結果を登録すると、FUTURE Aliceの専用会話が解放される。
+  services.challengeCoordinator.challengeStarter = () => true;
+  assert.equal(
+    services.instituteController.startChallenge(targetThemeId, "maneki-neko-classic"),
+    true,
+    "the registered research challenge can be started"
+  );
+  const registeredResult = services.instituteController.receiveChallengeResult({
+    resultId: "RESULT_dialogue_system_test",
+    themeId: targetThemeId,
+    challengeId: "maneki-neko-classic",
+    completedAt: "2026-12-28T10:00:00.000Z",
+    outcome: "success",
+    summary: "招き猫の出現を観測した。"
+  });
+  assert.equal(registeredResult.accepted, true,
+    "the experiment result is registered through the institute controller");
+  assert.equal(
+    state.researchInstituteData.challengeResults[0].resultId,
+    "RESULT_dialogue_system_test",
+    "the result is stored in the existing challengeResults collection"
+  );
+
+  const experimentResultSession = dialogueManager.start("future_alice");
+  assert.equal(
+    experimentResultSession.dialogueId,
+    "future_alice.experiment-result-registered",
+    "the first registered experiment result selects FUTURE Alice's special dialogue"
+  );
+  assert.equal(experimentResultSession.resultId, "RESULT_dialogue_system_test",
+    "the selected dialogue is linked to the registered result");
+  let experimentResultLine = experimentResultSession;
+  while (!experimentResultLine.isLastLine) {
+    experimentResultLine = dialogueManager.advance();
+  }
+  const experimentResultMemory = dialogueManager.finish();
+  assert.equal(experimentResultMemory.relatedThemeId, targetThemeId);
+  assert.equal(experimentResultMemory.relatedResultId, "RESULT_dialogue_system_test",
+    "the completed conversation Memory references the experiment result");
+
+  const afterExperimentResult = dialogueManager.start("future_alice");
+  assert.equal(afterExperimentResult.dialogueId, "future_alice.daily",
+    "the experiment-result special dialogue is shown only once");
+  dialogueManager.cancel();
+
   const saved = JSON.parse(storage.get("dialogue-system-test"));
   assert.equal(
     saved.gameState.researchInstituteData.memories[0].relatedConversationId,
     firstMemory.relatedConversationId,
     "the unique conversation link is included in the existing save data"
+  );
+  assert.ok(
+    saved.gameState.researchInstituteData.memories.some(memory =>
+      memory.relatedResultId === "RESULT_dialogue_system_test"
+    ),
+    "the experiment-result conversation link is included in the existing save data"
   );
 
   const restoredState = new GameState();
@@ -178,6 +229,18 @@ try {
     "researching",
     "the researching state survives save and load"
   );
+  assert.ok(
+    restoredState.researchInstituteData.challengeResults.some(item =>
+      item.resultId === "RESULT_dialogue_system_test"
+    ),
+    "the registered experiment result survives save and load"
+  );
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.relatedResultId === "RESULT_dialogue_system_test"
+    ),
+    "the result-linked conversation Memory survives save and load"
+  );
 
   const restoredServices = createResearchInstituteServices({
     gameState: restoredState,
@@ -190,7 +253,12 @@ try {
   restoredServices.dialogueManager.cancel();
   const futureAfterReload = restoredServices.dialogueManager.start("future_alice");
   assert.equal(futureAfterReload.dialogueId, "future_alice.daily",
-    "a completed research-start conversation is not repeated after reload"); 
+    "a completed research-start conversation is not repeated after reload");
+  restoredServices.dialogueManager.cancel();
+  const futureAfterResultReload = restoredServices.dialogueManager.start("future_alice");
+  assert.equal(futureAfterResultReload.dialogueId, "future_alice.daily",
+    "the experiment-result conversation is not repeated after reload");
+  restoredServices.dialogueManager.cancel();
 
   console.log("Dialogue system tests: PASS");
 } finally {
