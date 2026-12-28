@@ -187,6 +187,56 @@ try {
     "the experiment-result special dialogue is shown only once");
   dialogueManager.cancel();
 
+  const analysisResult = services.areInterface.openAnalysis(targetThemeId, {
+    challengeId: "maneki-neko-classic"
+  });
+  assert.equal(analysisResult.themeId, targetThemeId,
+    "ARE produces a statistical analysis for the registered research theme");
+  const analysisMemory = services.instituteController.recordStatisticsAnalysis(
+    targetThemeId,
+    analysisResult
+  );
+  assert.equal(analysisMemory.eventCategory, "observation",
+    "the completed analysis is recorded as an observation Memory");
+  assert.equal(analysisMemory.relatedThemeId, targetThemeId,
+    "the analysis Memory is linked to its research theme");
+  assert.match(analysisMemory.description, /対象実験：1件/,
+    "the analysis Memory summarizes its experiment count");
+  assert.ok(
+    state.researchInstituteData.researchEntries
+      .find(item => item.themeId === targetThemeId)
+      .memoryIds.includes(analysisMemory.memoryId),
+    "the Research Entry links to the analysis Memory"
+  );
+
+  const repeatedAnalysisMemory = services.instituteController.recordStatisticsAnalysis(
+    targetThemeId,
+    analysisResult
+  );
+  assert.equal(repeatedAnalysisMemory.memoryId, analysisMemory.memoryId,
+    "running the same analysis registration again does not create another first-analysis Memory");
+
+  const statisticsDialogue = dialogueManager.start("future_alice");
+  assert.equal(
+    statisticsDialogue.dialogueId,
+    "future_alice.statistics-analysis-completed",
+    "completing the statistical analysis unlocks FUTURE Alice's analysis dialogue"
+  );
+  assert.equal(statisticsDialogue.themeId, targetThemeId,
+    "the analysis dialogue is linked to its research theme");
+  let statisticsLine = statisticsDialogue;
+  while (!statisticsLine.isLastLine) {
+    statisticsLine = dialogueManager.advance();
+  }
+  const statisticsConversationMemory = dialogueManager.finish();
+  assert.equal(statisticsConversationMemory.relatedThemeId, targetThemeId,
+    "the completed analysis conversation is recorded against its research theme");
+
+  const afterStatisticsDialogue = dialogueManager.start("future_alice");
+  assert.equal(afterStatisticsDialogue.dialogueId, "future_alice.daily",
+    "the analysis dialogue is shown only once");
+  dialogueManager.cancel();
+
   const saved = JSON.parse(storage.get("dialogue-system-test"));
   assert.equal(
     saved.gameState.researchInstituteData.memories[0].relatedConversationId,
@@ -198,6 +248,18 @@ try {
       memory.relatedResultId === "RESULT_dialogue_system_test"
     ),
     "the experiment-result conversation link is included in the existing save data"
+  );
+  assert.ok(
+    saved.gameState.researchInstituteData.memories.some(memory =>
+      memory.memoryId === analysisMemory.memoryId
+    ),
+    "the first statistical analysis Memory is included in the existing save data"
+  );
+  assert.ok(
+    saved.gameState.researchInstituteData.memories.some(memory =>
+      memory.relatedConversationId === statisticsConversationMemory.relatedConversationId
+    ),
+    "the analysis dialogue completion Memory is included in the existing save data"
   );
 
   const restoredState = new GameState();
@@ -241,6 +303,18 @@ try {
     ),
     "the result-linked conversation Memory survives save and load"
   );
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.memoryId === analysisMemory.memoryId
+    ),
+    "the statistical analysis Memory survives save and load"
+  );
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.relatedConversationId === statisticsConversationMemory.relatedConversationId
+    ),
+    "the analysis dialogue completion Memory survives save and load"
+  );
 
   const restoredServices = createResearchInstituteServices({
     gameState: restoredState,
@@ -258,6 +332,10 @@ try {
   const futureAfterResultReload = restoredServices.dialogueManager.start("future_alice");
   assert.equal(futureAfterResultReload.dialogueId, "future_alice.daily",
     "the experiment-result conversation is not repeated after reload");
+  restoredServices.dialogueManager.cancel();
+  const futureAfterAnalysisReload = restoredServices.dialogueManager.start("future_alice");
+  assert.equal(futureAfterAnalysisReload.dialogueId, "future_alice.daily",
+    "the statistical analysis conversation is not repeated after reload");
   restoredServices.dialogueManager.cancel();
 
   console.log("Dialogue system tests: PASS");
