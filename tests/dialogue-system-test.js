@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { GameState } from "../src/core/GameState.js";
 import { SaveManager } from "../src/save/SaveManager.js";
 import { createResearchInstituteServices } from "../src/institute/createResearchInstituteServices.js";
+import { RESEARCH_THEME_DEFINITIONS } from "../src/institute/ResearchThemeDefinitions.js";
 
 const storage = new Map();
 const previousStorage = globalThis.localStorage;
@@ -14,9 +15,13 @@ globalThis.localStorage = {
 try {
   const state = new GameState();
   const saveManager = new SaveManager(state, { savePath: "dialogue-system-test" });
+  const targetThemeId = "maneki-neko-appearance-probability";
   const services = createResearchInstituteServices({
     gameState: state,
-    saveManager
+    saveManager,
+    themeDefinitions: RESEARCH_THEME_DEFINITIONS,
+    discoveryConditionEvaluator: (theme, event) =>
+      theme.themeId === targetThemeId && event?.type === "test-discovery"
   });
   const { dialogueCatalog, dialogueManager } = services;
 
@@ -53,6 +58,41 @@ try {
   assert.equal(state.researchInstituteData.memories.length, 1,
     "cancelling does not create a Memory");
 
+  // 未発見の間は通常会話を優先し、研究テーマ発見後に専用会話を一度だけ表示する。
+  assert.deepEqual(
+    services.instituteController.handleInstituteEvent({
+      type: "test-discovery",
+      source: "dialogue-system-test"
+    }),
+    [targetThemeId],
+    "the research theme is discovered through the existing institute event flow"
+  );
+  assert.equal(
+    state.researchInstituteData.themeProgress.find(item => item.themeId === targetThemeId).status,
+    "discovered",
+    "the discovered status is held in existing research progress"
+  );
+
+  const discoverySession = dialogueManager.start("alice");
+  assert.equal(discoverySession.dialogueId, "alice.research-theme-discovered",
+    "a discovered research theme selects Alice's special conversation");
+  assert.equal(discoverySession.title, "新しい研究テーマ");
+  let discoveryLine = discoverySession;
+  while (!discoveryLine.isLastLine) {
+    discoveryLine = dialogueManager.advance();
+  }
+  const discoveryMemory = dialogueManager.finish();
+  assert.match(
+    discoveryMemory.relatedConversationId,
+    /^CONVERSATION_alice_alice\\.research-theme-discovered_/,
+    "the completed special conversation is identified in the existing Memory reference"
+  );
+
+  const afterDiscoverySession = dialogueManager.start("alice");
+  assert.equal(afterDiscoverySession.dialogueId, "alice.daily",
+    "the completed special conversation is not repeated");
+  assert.equal(dialogueManager.cancel(), true);
+
   const littleAliceSession = dialogueManager.start("little_alice");
   assert.equal(littleAliceSession.dialogueId, "little_alice.first",
     "each character has an independent first-conversation state");
@@ -76,11 +116,27 @@ try {
   });
   assert.equal(restoredManager.load(), true,
     "the existing SaveManager restores conversation Memory");
-  assert.equal(
-    restoredState.researchInstituteData.memories[0].relatedConversationId,
-    firstMemory.relatedConversationId,
-    "the conversation reference survives save and load"
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.relatedConversationId === firstMemory.relatedConversationId
+    ),
+    "the first conversation reference survives save and load"
   );
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.relatedConversationId === discoveryMemory.relatedConversationId
+    ),
+    "the special conversation reference survives save and load"
+  );
+
+  const restoredServices = createResearchInstituteServices({
+    gameState: restoredState,
+    saveManager: restoredManager,
+    themeDefinitions: RESEARCH_THEME_DEFINITIONS
+  });
+  const afterReload = restoredServices.dialogueManager.start("alice");
+  assert.equal(afterReload.dialogueId, "alice.daily",
+    "a completed research discovery conversation is not repeated after reload");
 
   console.log("Dialogue system tests: PASS");
 } finally {
