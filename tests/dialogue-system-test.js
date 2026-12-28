@@ -98,10 +98,46 @@ try {
     "each character has an independent first-conversation state");
   assert.equal(dialogueManager.cancel(), true);
 
-  const futureAliceSession = dialogueManager.start("future_alice");
+  let futureAliceSession = dialogueManager.start("future_alice");
   assert.equal(futureAliceSession.dialogueId, "future_alice.first",
     "FUTURE Alice has a separate conversation catalog");
-  assert.equal(dialogueManager.cancel(), true);
+  while (!futureAliceSession.isLastLine) {
+    futureAliceSession = dialogueManager.advance();
+  }
+  dialogueManager.finish();
+
+  const futureRepeat = dialogueManager.start("future_alice");
+  assert.equal(futureRepeat.dialogueId, "future_alice.daily",
+    "FUTURE Alice uses ordinary repeat dialogue before research starts");
+  dialogueManager.cancel();
+
+  assert.equal(services.instituteController.startResearch(targetThemeId), true,
+    "research can be started through the existing institute controller");
+  assert.equal(
+    state.researchInstituteData.themeProgress.find(item => item.themeId === targetThemeId).status,
+    "researching",
+    "starting research updates the existing theme progress"
+  );
+
+  const researchStartedSession = dialogueManager.start("future_alice");
+  assert.equal(researchStartedSession.dialogueId, "future_alice.research-started",
+    "starting research selects FUTURE Alice's special dialogue");
+  assert.equal(researchStartedSession.title, "研究のはじまり");
+  let researchStartedLine = researchStartedSession;
+  while (!researchStartedLine.isLastLine) {
+    researchStartedLine = dialogueManager.advance();
+  }
+  const researchStartedMemory = dialogueManager.finish();
+  assert.match(
+    researchStartedMemory.relatedConversationId,
+    /^CONVERSATION_future_alice_future_alice\\.research-started_/,
+    "the completed research-start conversation is stored with a unique reference"
+  );
+
+  const afterResearchStarted = dialogueManager.start("future_alice");
+  assert.equal(afterResearchStarted.dialogueId, "future_alice.daily",
+    "the research-start special dialogue is not repeated");
+  dialogueManager.cancel();
 
   const saved = JSON.parse(storage.get("dialogue-system-test"));
   assert.equal(
@@ -126,7 +162,18 @@ try {
     restoredState.researchInstituteData.memories.some(memory =>
       memory.relatedConversationId === discoveryMemory.relatedConversationId
     ),
-    "the special conversation reference survives save and load"
+    "the research discovery conversation reference survives save and load"
+  );
+  assert.ok(
+    restoredState.researchInstituteData.memories.some(memory =>
+      memory.relatedConversationId === researchStartedMemory.relatedConversationId
+    ),
+    "the research-start conversation reference survives save and load"
+  );
+  assert.equal(
+    restoredState.researchInstituteData.themeProgress.find(item => item.themeId === targetThemeId).status,
+    "researching",
+    "the researching state survives save and load"
   );
 
   const restoredServices = createResearchInstituteServices({
@@ -137,6 +184,9 @@ try {
   const afterReload = restoredServices.dialogueManager.start("alice");
   assert.equal(afterReload.dialogueId, "alice.daily",
     "a completed research discovery conversation is not repeated after reload");
+  const futureAfterReload = restoredServices.dialogueManager.start("future_alice");
+  assert.equal(futureAfterReload.dialogueId, "future_alice.daily",
+    "a completed research-start conversation is not repeated after reload"); 
 
   console.log("Dialogue system tests: PASS");
 } finally {
