@@ -98,6 +98,7 @@ export class DialogueManager {
       character,
       dialogueId: dialogue.dialogueId,
       conversationId: this.activeDialogue.conversationId,
+      themeId: dialogue.themeId ?? null,
       title: dialogue.title,
       lines: dialogue.lines,
       lineIndex,
@@ -122,6 +123,7 @@ export class DialogueManager {
       eventCategory: "conversation",
       title: `${current.character.name}と会話した`,
       description: `${current.character.name}と「${current.title}」について会話した。`,
+      relatedThemeId: current.themeId,
       relatedConversationId: current.conversationId
     };
 
