@@ -43,16 +43,20 @@ export class DialogueManager {
 
     // 初回の挨拶を済ませた後、未読の研究テーマ発見会話を通常会話より優先する。
     if (hasPreviousConversation) {
-      const discoveredThemeIds = new Set(
-        (this.gameState.researchInstituteData?.themeProgress ?? [])
-          .filter(progress => ["discovered", "researching", "completed"].includes(progress.status))
-          .map(progress => progress.themeId)
-      );
+      const themeProgress = this.gameState.researchInstituteData?.themeProgress ?? [];
       const availableEventDialogues = this.catalog.getDialoguesForCharacter(characterId)
-        .filter(item =>
-          item.trigger === "research_theme_discovered" &&
-          discoveredThemeIds.has(item.themeId)
-        );
+        .filter(item => {
+          const progress = themeProgress.find(entry => entry.themeId === item.themeId);
+          if (!progress) return false;
+
+          if (item.trigger === "research_theme_discovered") {
+            return ["discovered", "researching", "completed"].includes(progress.status);
+          }
+          if (item.trigger === "research_started") {
+            return progress.startedAt !== null && progress.startedAt !== undefined;
+          }
+          return false;
+        });
 
       dialogue = availableEventDialogues.find(item => {
         const scenarioPrefix = `CONVERSATION_${characterId}_${item.dialogueId}_`;
