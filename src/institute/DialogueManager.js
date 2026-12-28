@@ -40,12 +40,26 @@ export class DialogueManager {
       )
     );
     let dialogue = null;
+    let relatedResultId = null;
 
-    // 初回の挨拶を済ませた後、未読の研究テーマ発見会話を通常会話より優先する。
+    // 初回の挨拶を済ませた後、未読の研究イベント会話を通常会話より優先する。
     if (hasPreviousConversation) {
       const themeProgress = this.gameState.researchInstituteData?.themeProgress ?? [];
+      const challengeResults = this.gameState.researchInstituteData?.challengeResults ?? [];
       const availableEventDialogues = this.catalog.getDialoguesForCharacter(characterId)
         .filter(item => {
+          const scenarioPrefix = `CONVERSATION_${characterId}_${item.dialogueId}_`;
+          const alreadySeen = memories.some(memory =>
+            memory.eventCategory === "conversation" &&
+            typeof memory.relatedConversationId === "string" &&
+            memory.relatedConversationId.startsWith(scenarioPrefix)
+          );
+          if (alreadySeen) return false;
+
+          if (item.trigger === "experiment_result_registered") {
+            return challengeResults.some(result => result.themeId === item.themeId);
+          }
+
           const progress = themeProgress.find(entry => entry.themeId === item.themeId);
           if (!progress) return false;
 
@@ -58,14 +72,11 @@ export class DialogueManager {
           return false;
         });
 
-      dialogue = availableEventDialogues.find(item => {
-        const scenarioPrefix = `CONVERSATION_${characterId}_${item.dialogueId}_`;
-        return !memories.some(memory =>
-          memory.eventCategory === "conversation" &&
-          typeof memory.relatedConversationId === "string" &&
-          memory.relatedConversationId.startsWith(scenarioPrefix)
-        );
-      }) ?? null;
+      dialogue = availableEventDialogues[0] ?? null;
+      if (dialogue?.trigger === "experiment_result_registered") {
+        const result = challengeResults.find(item => item.themeId === dialogue.themeId);
+        relatedResultId = result?.resultId ?? null;
+      }
     }
 
     if (!dialogue) {
@@ -80,6 +91,7 @@ export class DialogueManager {
       characterId,
       dialogueId: dialogue.dialogueId,
       conversationId: createConversationId(characterId, dialogue.dialogueId),
+      relatedResultId,
       lineIndex: 0
     };
     return this.getCurrentDialogue();
@@ -99,6 +111,7 @@ export class DialogueManager {
       dialogueId: dialogue.dialogueId,
       conversationId: this.activeDialogue.conversationId,
       themeId: dialogue.themeId ?? null,
+      resultId: this.activeDialogue.relatedResultId ?? null,
       title: dialogue.title,
       lines: dialogue.lines,
       lineIndex,
@@ -124,6 +137,7 @@ export class DialogueManager {
       title: `${current.character.name}と会話した`,
       description: `${current.character.name}と「${current.title}」について会話した。`,
       relatedThemeId: current.themeId,
+      relatedResultId: current.resultId,
       relatedConversationId: current.conversationId
     };
 
