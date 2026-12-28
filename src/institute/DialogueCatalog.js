@@ -32,6 +32,18 @@ const DEFAULT_DIALOGUES = [
     ]
   },
   {
+    dialogueId: "alice.research-theme-discovered",
+    characterId: "alice",
+    trigger: "research_theme_discovered",
+    themeId: "maneki-neko-appearance-probability",
+    title: "新しい研究テーマ",
+    lines: [
+      { speaker: "アリス", text: "ねえ、聞いた？ 招き猫の出現確率を調べる研究テーマが見つかったんだって！" },
+      { speaker: "アリス", text: "サイコロの目や、招き猫が現れた回数を記録していくんだよね。" },
+      { speaker: "アリス", text: "わたしも観察してみたいな。たくさん記録したら、何か見えてくるかな？" }
+    ]
+  },
+  {
     dialogueId: "alice.daily",
     characterId: "alice",
     trigger: "repeat",
@@ -117,8 +129,12 @@ export class DialogueCatalog {
       if (!this.getCharacter(dialogue.characterId)) {
         throw new Error(`Unknown characterId: ${dialogue.characterId}`);
       }
-      if (!["first", "repeat"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
+      if (!["first", "repeat", "research_theme_discovered"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
         throw new Error(`Invalid dialogue definition: ${dialogue.dialogueId}`);
+      }
+      if (dialogue.trigger === "research_theme_discovered" &&
+          (typeof dialogue.themeId !== "string" || !dialogue.themeId.trim())) {
+        throw new Error(`Research discovery dialogue requires themeId: ${dialogue.dialogueId}`);
       }
     }
   }
