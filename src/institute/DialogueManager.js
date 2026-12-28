@@ -4,7 +4,7 @@ export class DialogueManager {
   constructor({
     gameState,
     catalog = new DialogueCatalog(),
-    onComplete = null
+    onComplete = () => {}
   } = {}) {
     if (!gameState) throw new Error("gameState is required");
     if (typeof onComplete !== "function") {
