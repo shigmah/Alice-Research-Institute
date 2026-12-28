@@ -1,0 +1,161 @@
+const DEFAULT_CHARACTERS = [
+  {
+    characterId: "alice",
+    name: "アリス",
+    description: "知りたいことがたくさんある、好奇心旺盛な7歳の女の子。",
+    icon: "👧"
+  },
+  {
+    characterId: "little_alice",
+    name: "LITTLE アリス",
+    description: "小さなアリス。やさしい言葉で、ゆっくりお話しします。",
+    icon: "👧"
+  },
+  {
+    characterId: "future_alice",
+    name: "FUTURE アリス",
+    description: "少し先の未来を見つめる、知的で落ち着いたアリス。",
+    icon: "👩"
+  }
+];
+
+const DEFAULT_DIALOGUES = [
+  {
+    dialogueId: "alice.first",
+    characterId: "alice",
+    trigger: "first",
+    title: "研究所でこんにちは",
+    lines: [
+      { speaker: "アリス", text: "あっ、来てくれたのね！ わたし、ずっと気になっていたことがあるの。" },
+      { speaker: "アリス", text: "この研究所には、まだ知らないことがたくさんありそう。今日は何を見つけられるかな？" },
+      { speaker: "アリス", text: "ねえ、今度いっしょに研究室や中庭を探検しましょう！" }
+    ]
+  },
+  {
+    dialogueId: "alice.daily",
+    characterId: "alice",
+    trigger: "repeat",
+    title: "雲のかたち",
+    lines: [
+      { speaker: "アリス", text: "ねえ、雲って毎日ちがう形をしているでしょう？" },
+      { speaker: "アリス", text: "同じ雲は二度と見られないのかな。そう考えると、空を見るのが楽しくなるね。" }
+    ]
+  },
+  {
+    dialogueId: "little_alice.first",
+    characterId: "little_alice",
+    trigger: "first",
+    title: "はじめまして",
+    lines: [
+      { speaker: "LITTLE アリス", text: "あっ、きてくれたの？" },
+      { speaker: "LITTLE アリス", text: "わたし、ここであそんでいたの。" },
+      { speaker: "LITTLE アリス", text: "また、おはなししてね。" }
+    ]
+  },
+  {
+    dialogueId: "little_alice.daily",
+    characterId: "little_alice",
+    trigger: "repeat",
+    title: "ドーナツのおはなし",
+    lines: [
+      { speaker: "LITTLE アリス", text: "きょうね、ドーナツをたべたの。" },
+      { speaker: "LITTLE アリス", text: "あまくて、おいしかったよ。もうひとつ、たべたいな。" }
+    ]
+  },
+  {
+    dialogueId: "future_alice.first",
+    characterId: "future_alice",
+    trigger: "first",
+    title: "観察と記録",
+    lines: [
+      { speaker: "FUTURE アリス", text: "来てくださったのですね。ちょうど、少し考えていたことがありました。" },
+      { speaker: "FUTURE アリス", text: "観察を重ねると、偶然に見える出来事にも、何らかの構造が見えてくることがあります。" },
+      { speaker: "FUTURE アリス", text: "もっとも、見えてきた規則性が本物かどうかは、慎重に確かめる必要がありますね。" }
+    ]
+  },
+  {
+    dialogueId: "future_alice.daily",
+    characterId: "future_alice",
+    trigger: "repeat",
+    title: "記録を残すこと",
+    lines: [
+      { speaker: "FUTURE アリス", text: "同じ現象を見ていても、観測する条件が異なれば、得られる記録も変わります。" },
+      { speaker: "FUTURE アリス", text: "記録を残しておくことは、後から自分の思い込みを点検する手段にもなります。" }
+    ]
+  }
+];
+
+export class DialogueCatalog {
+  constructor({
+    characters = DEFAULT_CHARACTERS,
+    dialogues = DEFAULT_DIALOGUES
+  } = {}) {
+    if (!Array.isArray(characters) || !Array.isArray(dialogues)) {
+      throw new TypeError("characters and dialogues must be arrays");
+    }
+
+    this.characters = characters.map(character => ({ ...character }));
+    this.dialogues = dialogues.map(dialogue => ({
+      ...dialogue,
+      lines: Array.isArray(dialogue.lines)
+        ? dialogue.lines.map(line => ({ ...line }))
+        : []
+    }));
+
+    const characterIds = this.characters.map(item => item.characterId);
+    const dialogueIds = this.dialogues.map(item => item.dialogueId);
+    if (characterIds.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(characterIds).size !== characterIds.length) {
+      throw new Error("Every character requires a unique characterId");
+    }
+    if (dialogueIds.some(id => typeof id !== "string" || !id.trim()) ||
+        new Set(dialogueIds).size !== dialogueIds.length) {
+      throw new Error("Every dialogue requires a unique dialogueId");
+    }
+
+    for (const dialogue of this.dialogues) {
+      if (!this.getCharacter(dialogue.characterId)) {
+        throw new Error(`Unknown characterId: ${dialogue.characterId}`);
+      }
+      if (!["first", "repeat"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
+        throw new Error(`Invalid dialogue definition: ${dialogue.dialogueId}`);
+      }
+    }
+  }
+
+  getCharacters() {
+    return this.characters.map(character => ({ ...character }));
+  }
+
+  getCharacter(characterId) {
+    const character = this.characters.find(item => item.characterId === characterId);
+    return character ? { ...character } : null;
+  }
+
+  getDialoguesForCharacter(characterId) {
+    return this.dialogues
+      .filter(dialogue => dialogue.characterId === characterId)
+      .map(dialogue => ({
+        ...dialogue,
+        lines: dialogue.lines.map(line => ({ ...line }))
+      }));
+  }
+
+  getDialogueForCharacter(characterId, trigger) {
+    const dialogue = this.dialogues.find(item =>
+      item.characterId === characterId && item.trigger === trigger
+    );
+    return dialogue ? {
+      ...dialogue,
+      lines: dialogue.lines.map(line => ({ ...line }))
+    } : null;
+  }
+
+  belongsToCharacter(dialogueId, characterId) {
+    return this.dialogues.some(item =>
+      item.dialogueId === dialogueId && item.characterId === characterId
+    );
+  }
+}
+
+export { DEFAULT_CHARACTERS, DEFAULT_DIALOGUES };
