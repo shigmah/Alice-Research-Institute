@@ -45,7 +45,7 @@ export class DialogueManager {
     if (hasPreviousConversation) {
       const discoveredThemeIds = new Set(
         (this.gameState.researchInstituteData?.themeProgress ?? [])
-          .filter(progress => progress.status !== "undiscovered")
+          .filter(progress => ["discovered", "researching", "completed"].includes(progress.status))
           .map(progress => progress.themeId)
       );
       const availableEventDialogues = this.catalog.getDialoguesForCharacter(characterId)
