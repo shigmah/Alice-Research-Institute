@@ -1,3 +1,5 @@
+import { DialogueScreen } from "./DialogueScreen.js";
+
 export class ResearchInstituteScreen {
   constructor({ documentRef = document, root, controller, services }) {
     if (!root) throw new Error("root element is required");
@@ -7,6 +9,8 @@ export class ResearchInstituteScreen {
     this.root = root;
     this.controller = controller;
     this.services = services;
+    this.dialogueManager = services.dialogueManager ?? null;
+    this.dialogueScreen = new DialogueScreen({ documentRef });
     this.notice = "";
     this.analysis = null;
     this.monteCarlo = null;
@@ -48,6 +52,28 @@ export class ResearchInstituteScreen {
     if (this.notice) {
       const notice = this.element("div", "institute-notice", this.notice);
       this.root.appendChild(notice);
+    }
+
+    const dialogue = this.dialogueManager?.getCurrentDialogue?.() ?? null;
+    if (dialogue) {
+      this.root.appendChild(this.dialogueScreen.render({
+        session: dialogue,
+        onNext: () => {
+          this.dialogueManager.advance();
+          this.render();
+        },
+        onFinish: () => {
+          this.notice = `${dialogue.character.name}との会話をMemoryに記録しました。`;
+          this.dialogueManager.finish();
+          this.render();
+        },
+        onCancel: () => {
+          this.dialogueManager.cancel();
+          this.notice = "会話を中断しました。Memoryには記録していません。";
+          this.render();
+        }
+      }));
+      return;
     }
 
     const current = this.controller.getCurrentFacility();
@@ -878,25 +904,35 @@ export class ResearchInstituteScreen {
   renderAliceRooms() {
     const panel = this.panel("三人のアリスの部屋", "アリス、LITTLE アリス、FUTURE アリスが生活する部屋です。");
     const people = this.element("div", "institute-character-grid");
-    for (const name of ["アリス", "LITTLE アリス", "FUTURE アリス"]) {
+    const characters = this.services.dialogueCatalog?.getCharacters?.() ?? [];
+
+    for (const character of characters) {
       const item = this.element("article", "institute-character-card");
-      item.appendChild(this.element("div", "character-mark", "👧"));
-      item.appendChild(this.element("strong", "", name));
-      item.appendChild(this.element("p", "muted", "会話内容は後続の会話イベント定義で接続します。"));
-      item.appendChild(this.button("話しかける", () => {
-        this.recordMemory({
-          eventCategory: "conversation",
-          title: `${name}に話しかけた`,
-          description: `プレイヤーが${name}に話しかけた。`
-        });
-        this.notice = `${name}との会話開始をMemoryに記録しました。`;
-        this.render();
-      }));
+      item.appendChild(this.element("div", "character-mark", character.icon ?? "👧"));
+      item.appendChild(this.element("strong", "", character.name));
+      item.appendChild(this.element("p", "muted", character.description));
+      item.appendChild(this.button("話しかける", () => this.startDialogue(character.characterId)));
       people.appendChild(item);
     }
+
     panel.appendChild(people);
-    panel.appendChild(this.element("div", "institute-placeholder", "会話内容はアリスの状態、研究進行、発見済みテーマ、過去のイベント、時間、プレイヤーの行動などに応じて変化する設計です。"));
+    if (characters.length === 0) {
+      panel.appendChild(this.element("div", "institute-placeholder", "会話できる人物はまだ登録されていません。"));
+    }
     return panel;
+  }
+
+  startDialogue(characterId) {
+    const started = this.dialogueManager?.start?.(characterId);
+    if (!started) {
+      this.notice = "会話を開始できませんでした。";
+      this.render();
+      return false;
+    }
+
+    this.notice = "";
+    this.render();
+    return true;
   }
 
   renderCourtyard() {
