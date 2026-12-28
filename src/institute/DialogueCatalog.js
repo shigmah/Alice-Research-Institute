@@ -110,6 +110,18 @@ const DEFAULT_DIALOGUES = [
     ]
   },
   {
+    dialogueId: "future_alice.statistics-analysis-completed",
+    characterId: "future_alice",
+    trigger: "statistics_analysis_completed",
+    themeId: "maneki-neko-appearance-probability",
+    title: "分析結果を眺めながら",
+    lines: [
+      { speaker: "FUTURE アリス", text: "蓄積した実験記録を、統計的に整理したのですね。分析を行うと、記録全体を少し違った角度から眺められます。" },
+      { speaker: "FUTURE アリス", text: "ただし、標本数が少ないうちは数値が大きく揺れることがあります。p値など一つの数字だけで、結論を急がないようにしましょう。" },
+      { speaker: "FUTURE アリス", text: "分析は答えを自動的に決めるものではなく、次に何を調べるべきか考える手がかりです。記録を増やしながら、一緒に確かめていきましょう。" }
+    ]
+  },
+  {
     dialogueId: "future_alice.daily",
     characterId: "future_alice",
     trigger: "repeat",
@@ -153,14 +165,14 @@ export class DialogueCatalog {
       if (!this.getCharacter(dialogue.characterId)) {
         throw new Error(`Unknown characterId: ${dialogue.characterId}`);
       }
-      if (!["first", "repeat", "research_theme_discovered", "research_started", "experiment_result_registered"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
+      if (!["first", "repeat", "research_theme_discovered", "research_started", "experiment_result_registered", "statistics_analysis_completed"].includes(dialogue.trigger) || dialogue.lines.length === 0) {
         throw new Error(`Invalid dialogue definition: ${dialogue.dialogueId}`);
       }
       if (dialogue.trigger === "research_theme_discovered" &&
           (typeof dialogue.themeId !== "string" || !dialogue.themeId.trim())) {
         throw new Error(`Research discovery dialogue requires themeId: ${dialogue.dialogueId}`);
       }
-      if (["research_started", "experiment_result_registered"].includes(dialogue.trigger) &&
+      if (["research_started", "experiment_result_registered", "statistics_analysis_completed"].includes(dialogue.trigger) &&
           (typeof dialogue.themeId !== "string" || !dialogue.themeId.trim())) {
         throw new Error(`Research event dialogue requires themeId: ${dialogue.dialogueId}`);
       }
