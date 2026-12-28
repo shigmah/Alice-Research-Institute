@@ -283,7 +283,31 @@ export class ResearchInstituteScreen {
       this.analysis = analysis;
       this.monteCarlo = null;
       this.notice = `統計分析が完了しました。出目標本数：${analysis.faceObservationCount}回。`;
-      this.controller.recordStatisticsAnalysis(themeId, analysis);
+
+      // Keep analysis rendering independent from Memory registration. A failed
+      // Memory write must not hide an otherwise successful statistical result.
+      try {
+        const memory = this.controller.recordStatisticsAnalysis(themeId, analysis);
+        if (!memory || typeof memory.memoryId !== "string" || !memory.memoryId) {
+          const detail = {
+            requestedThemeId: themeId,
+            analysisThemeId: analysis.themeId,
+            returnedMemory: memory ?? null
+          };
+          console.error("[ARE] Statistical analysis Memory registration returned no record:", detail);
+          this.notice += " ただし、Memoryへの記録を確認できませんでした。";
+        } else {
+          this.notice += ` Memory記録ID：${memory.memoryId}`;
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error("[ARE] Statistical analysis Memory registration failed:", {
+          requestedThemeId: themeId,
+          analysisThemeId: analysis.themeId,
+          error
+        });
+        this.notice += ` ただし、Memoryへの記録に失敗しました：${detail}`;
+      }
     } catch (error) {
       this.analysis = null;
       const detail = error instanceof Error ? error.message : String(error);
