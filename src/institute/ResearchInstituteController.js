@@ -111,8 +111,11 @@ export class ResearchInstituteController {
 
     const entry = this.gameState.researchInstituteData.researchEntries
       .find(item => item.themeId === themeId);
-    if (entry && memory && !entry.memoryIds.includes(memory.memoryId)) {
-      entry.memoryIds.push(memory.memoryId);
+    if (entry && memory) {
+      if (!Array.isArray(entry.memoryIds)) entry.memoryIds = [];
+      if (!entry.memoryIds.includes(memory.memoryId)) {
+        entry.memoryIds.push(memory.memoryId);
+      }
     }
 
     this.notifyChanged();
