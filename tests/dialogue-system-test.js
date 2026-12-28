@@ -84,7 +84,7 @@ try {
   const discoveryMemory = dialogueManager.finish();
   assert.match(
     discoveryMemory.relatedConversationId,
-    /^CONVERSATION_alice_alice\\.research-theme-discovered_/,
+    /^CONVERSATION_alice_alice\.research-theme-discovered_/,
     "the completed special conversation is identified in the existing Memory reference"
   );
 
