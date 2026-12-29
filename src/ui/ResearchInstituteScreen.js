@@ -1034,7 +1034,19 @@ export class ResearchInstituteScreen {
     cd.appendChild(this.element("p", "muted",
       "ポップなロックを楽しめる作品です。会場頒布価格：1枚100円。"));
     cd.appendChild(this.element("p", "muted",
-      "通販・ダウンロード販売の案内は、配布ペーパーのお知らせをご覧ください。"));
+      "通販・ダウンロード販売は、以下のリンク先で行っております。"));
+    const melonbooksLink = this.element("a", "institute-link",
+      "【CD通販・ダウンロード販売】メロンブックス");
+    melonbooksLink.href = "https://www.melonbooks.co.jp/circle/index.php?circle_id=133556";
+    melonbooksLink.target = "_blank";
+    melonbooksLink.rel = "noopener noreferrer";
+    cd.appendChild(melonbooksLink);
+    const boothLink = this.element("a", "institute-link",
+      "【ダウンロード販売】BOOTH");
+    boothLink.href = "https://shigmah.booth.pm/";
+    boothLink.target = "_blank";
+    boothLink.rel = "noopener noreferrer";
+    cd.appendChild(boothLink);
     wrapper.appendChild(cd);
 
     return wrapper;
