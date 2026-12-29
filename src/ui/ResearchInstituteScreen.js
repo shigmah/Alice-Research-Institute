@@ -1,4 +1,5 @@
 import { DialogueScreen } from "./DialogueScreen.js";
+import { getDailyAliceStatus } from "../institute/AliceDailyStatus.js";
 
 export class ResearchInstituteScreen {
   constructor({ documentRef = document, root, controller, services }) {
@@ -109,8 +110,22 @@ export class ResearchInstituteScreen {
     intro.appendChild(summary);
     wrapper.appendChild(intro);
 
-    const today = this.panel("今日のアリス", "今日の行動提案・同行イベントは、会話や施設誘導などのイベント定義を接続した段階で表示します。");
-    today.appendChild(this.element("div", "institute-placeholder", "今日の提案はまだありません。"));
+    const today = this.panel("今日のアリス", "日本時間の0時に、その日のアリスの様子が切り替わります。");
+    const dailyAlice = getDailyAliceStatus();
+    const aliceCard = this.element("div", "institute-list-item");
+    const aliceImage = this.element("img", "today-alice-image");
+    aliceImage.src = `../assets/images/${dailyAlice.image}`;
+    aliceImage.alt = `今日のアリス：${dailyAlice.label}`;
+    aliceImage.loading = "eager";
+    aliceImage.style.display = "block";
+    aliceImage.style.width = "min(100%, 220px)";
+    aliceImage.style.height = "auto";
+    aliceImage.style.objectFit = "contain";
+    aliceCard.appendChild(aliceImage);
+    aliceCard.appendChild(this.element("h4", "", dailyAlice.label));
+    aliceCard.appendChild(this.element("p", "muted", dailyAlice.message));
+    aliceCard.appendChild(this.element("small", "muted", `今日の日付：${dailyAlice.dateKey}（日本時間）`));
+    today.appendChild(aliceCard);
     wrapper.appendChild(today);
 
     const facilities = this.controller.getFacilities();
