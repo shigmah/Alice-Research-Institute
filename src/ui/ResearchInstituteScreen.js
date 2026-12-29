@@ -190,7 +190,12 @@ export class ResearchInstituteScreen {
         restPanel.appendChild(this.element(
           "p",
           "muted",
-          `次回のお誘い：${Number(nextInvitation.dateKey.slice(5, 7))}月${Number(nextInvitation.dateKey.slice(8, 10))}日（日本時間）\n行き先：${nextInvitation.facilityName}`
+          `次回のお誘い：${Number(nextInvitation.dateKey.slice(5, 7))}月${Number(nextInvitation.dateKey.slice(8, 10))}日（日本時間）`
+        ));
+        restPanel.appendChild(this.element(
+          "p",
+          "muted",
+          `行き先：${nextInvitation.facilityName}`
         ));
       }
       wrapper.appendChild(restPanel);
