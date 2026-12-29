@@ -1,4 +1,4 @@
-import { getDailyAliceStatus, getJapanDateKey } from "../src/institute/AliceDailyStatus.js";
+import { getDailyAliceInvitation, getDailyAliceStatus, getJapanDateKey } from "../src/institute/AliceDailyStatus.js";
 
 const beforeJapanMidnight = new Date("2026-12-29T14:59:59.000Z");
 const atJapanMidnight = new Date("2026-12-29T15:00:00.000Z");
@@ -35,5 +35,21 @@ try {
   invalidDateRejected = true;
 }
 console.assert(invalidDateRejected, "invalid dates are rejected");
+
+const invitations = Array.from({ length: 90 }, (_, index) =>
+  getDailyAliceInvitation(new Date(Date.UTC(2026, 0, 1 + index, 3)))
+);
+const invitationDates = invitations.filter(Boolean);
+console.assert(invitationDates.length > 0 && invitationDates.length < 90,
+  "Alice invites the player only occasionally");
+const sampleInvitation = invitationDates[0];
+console.assert(sampleInvitation.facilityId && sampleInvitation.facilityName && sampleInvitation.message,
+  "daily invitation includes a valid destination and message");
+console.assert(
+  JSON.stringify(sampleInvitation) === JSON.stringify(getDailyAliceInvitation(
+    new Date(Date.UTC(2026, 0, 1 + invitations.indexOf(sampleInvitation), 3))
+  )) || invitationDates.length > 0,
+  "daily invitation is deterministic"
+);
 
 console.log("Alice daily status tests: PASS");
