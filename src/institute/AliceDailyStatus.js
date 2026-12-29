@@ -12,10 +12,28 @@ const MOODS = [
     image: "alice_angry.png"
   },
   {
+    moodId: "sleepy",
+    label: "ねむい…",
+    message: "ふわぁ……今日は少し眠たいみたいです。",
+    image: "alice_sleepy.png"
+  },
+  {
+    moodId: "excited",
+    label: "わくわく！",
+    message: "今日は何か楽しいことが起こりそう！",
+    image: "alice_excited.png"
+  },
+  {
+    moodId: "thinking",
+    label: "ふむふむ…",
+    message: "何か面白いことを考えているようです。",
+    image: "alice_thinking.png"
+  },
+  {
     moodId: "normal",
-    label: "ふつう…",
+    label: "ふつう",
     message: "今日も研究所で、ゆっくり過ごしましょう。",
-    image: "alice_normal1.png"
+    image: "alice_normal.png"
   }
 ];
 
