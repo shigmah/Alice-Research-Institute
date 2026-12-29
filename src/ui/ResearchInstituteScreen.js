@@ -50,6 +50,23 @@ export class ResearchInstituteScreen {
     return panel;
   }
 
+  formatMemoryDateTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value ?? "");
+
+    const parts = new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(date);
+    const get = (type) => parts.find((part) => part.type === type)?.value ?? "";
+    return `${get("year")}年${get("month")}月${get("day")}日 ${get("hour")}:${get("minute")}`;
+  }
+
   render() {
     this.root.replaceChildren();
     this.root.appendChild(this.renderHeader());
@@ -1019,7 +1036,7 @@ export class ResearchInstituteScreen {
         const item = this.element("article", "institute-list-item");
         item.appendChild(this.element("strong", "", record.title));
         item.appendChild(this.element("p", "muted", record.description));
-        item.appendChild(this.element("small", "muted", `${record.eventCategory} / ${record.occurredAt}`));
+        item.appendChild(this.element("small", "muted", `${record.eventCategory} / ${this.formatMemoryDateTime(record.occurredAt)}（日本時間）`));
         memory.appendChild(item);
       }
     }
