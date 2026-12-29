@@ -1118,6 +1118,63 @@ export class ResearchInstituteScreen {
       image.style.height = "auto";
       image.style.objectFit = "contain";
       image.style.borderRadius = "8px";
+      image.style.cursor = "zoom-in";
+      image.tabIndex = 0;
+      image.setAttribute("role", "button");
+      image.setAttribute("aria-label", `${work.title} を拡大表示`);
+
+      const openPreview = () => {
+        const dialog = this.element("dialog", "institute-gallery-dialog");
+        dialog.setAttribute("aria-label", work.title);
+        dialog.style.maxWidth = "min(94vw, 1100px)";
+        dialog.style.maxHeight = "94vh";
+        dialog.style.padding = "1rem";
+        dialog.style.border = "0";
+        dialog.style.borderRadius = "12px";
+        dialog.style.background = "#171717";
+        dialog.style.color = "#fff";
+        dialog.style.boxShadow = "0 12px 48px rgba(0, 0, 0, 0.45)";
+
+        const close = this.button("閉じる ✕", () => dialog.close(), {
+          className: "institute-gallery-close"
+        });
+        close.style.display = "block";
+        close.style.margin = "0 0 0.75rem auto";
+        dialog.appendChild(close);
+
+        const enlarged = this.element("img", "institute-gallery-enlarged-image");
+        enlarged.src = image.src;
+        enlarged.alt = work.alt;
+        enlarged.style.display = "block";
+        enlarged.style.maxWidth = "min(88vw, 1040px)";
+        enlarged.style.maxHeight = "82vh";
+        enlarged.style.width = "auto";
+        enlarged.style.height = "auto";
+        enlarged.style.objectFit = "contain";
+        dialog.appendChild(enlarged);
+
+        dialog.addEventListener("click", event => {
+          if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener("close", () => dialog.remove(), { once: true });
+        wrapper.appendChild(dialog);
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+          close.focus();
+        } else {
+          dialog.remove();
+          this.notice = "このブラウザでは画像の拡大表示に対応していません。";
+          this.render();
+        }
+      };
+
+      image.addEventListener("click", openPreview);
+      image.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openPreview();
+        }
+      });
       figure.appendChild(image);
       const caption = this.element("figcaption", "institute-gallery-caption");
       caption.style.padding = "0.75rem 0.25rem";
