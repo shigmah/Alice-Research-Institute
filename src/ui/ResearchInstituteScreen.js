@@ -57,7 +57,7 @@ export class ResearchInstituteScreen {
       this.root.appendChild(this.element(
         "div",
         "institute-notice",
-        `開発用テスト日付：${this.testDateKey}（日本時間）。実際の日時・セーブデータは変更されません。`
+        `開発用テスト日付：${this.testDateKey}（日本時間）。通常のセーブデータは変更せず、日付別のテスト用セーブデータを使用します。`
       ));
     }
 
