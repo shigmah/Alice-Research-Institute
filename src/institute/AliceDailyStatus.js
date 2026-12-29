@@ -62,14 +62,19 @@ const INVITATION_DESTINATIONS = [
 
 export function getDailyAliceInvitation(date = new Date()) {
   const dateKey = getJapanDateKey(date);
-  let hash = 0;
-  for (let index = 0; index < dateKey.length; index += 1) {
-    hash = (hash * 31 + dateKey.charCodeAt(index)) >>> 0;
-  }
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const dayNumber = Math.floor(Date.UTC(year, month - 1, day) / 86400000);
 
-  // Invitations appear on roughly one day in three and remain stable all day.
-  if (hash % 3 !== 0) return null;
-  const destination = INVITATION_DESTINATIONS[(Math.floor(hash / 3) >>> 0) % INVITATION_DESTINATIONS.length];
+  // Invite every third Japan calendar day, rotating destinations in a fixed cycle.
+  // This guarantees that all destinations are visited evenly and no invitation
+  // destination repeats on consecutive invitation days.
+  if (dayNumber % 3 !== 0) return null;
+
+  const invitationNumber = Math.floor(dayNumber / 3);
+  const destination = INVITATION_DESTINATIONS[
+    ((invitationNumber % INVITATION_DESTINATIONS.length) + INVITATION_DESTINATIONS.length)
+      % INVITATION_DESTINATIONS.length
+  ];
   return { dateKey, ...destination };
 }
 
