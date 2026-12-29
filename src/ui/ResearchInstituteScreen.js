@@ -1,5 +1,5 @@
 import { DialogueScreen } from "./DialogueScreen.js";
-import { getDailyAliceInvitation, getDailyAliceStatus } from "../institute/AliceDailyStatus.js";
+import { getDailyAliceInvitation, getDailyAliceStatus, getNextDailyAliceInvitation } from "../institute/AliceDailyStatus.js";
 
 export class ResearchInstituteScreen {
   constructor({ documentRef = document, root, controller, services }) {
@@ -150,6 +150,17 @@ export class ResearchInstituteScreen {
       }));
       invitePanel.appendChild(inviteItem);
       wrapper.appendChild(invitePanel);
+    } else {
+      const nextInvitation = getNextDailyAliceInvitation();
+      const restPanel = this.panel("アリスからのお誘い", "今日はアリスからのお誘いはお休みです。");
+      if (nextInvitation) {
+        restPanel.appendChild(this.element(
+          "p",
+          "muted",
+          `次のお誘い：${nextInvitation.dateKey}（日本時間）／ ${nextInvitation.facilityName}`
+        ));
+      }
+      wrapper.appendChild(restPanel);
     }
 
     const facilities = this.controller.getFacilities();
