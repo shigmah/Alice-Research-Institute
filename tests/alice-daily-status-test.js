@@ -18,9 +18,15 @@ console.assert(first.dateKey === "2026-12-29", "daily status includes Japan date
 console.assert(first.moodId === repeated.moodId, "same date always produces same mood");
 console.assert(first.image && first.label && first.message, "daily mood has display content");
 console.assert(
-  ["alice_happy.png", "alice_angry.png", "alice_normal1.png"].includes(first.image),
-  "daily mood uses an existing Alice expression asset"
+  ["alice_happy.png", "alice_angry.png", "alice_sleepy.png", "alice_excited.png", "alice_thinking.png", "alice_normal.png"].includes(first.image),
+  "daily mood uses one of the six dedicated Alice expression assets"
 );
+
+const allAssets = new Set();
+for (let day = 1; day <= 31; day += 1) {
+  allAssets.add(getDailyAliceStatus(new Date(`2026-12-${String(day).padStart(2, "0")}T03:00:00.000Z`)).image);
+}
+console.assert(allAssets.size > 1, "daily status can select different expressions");
 
 let invalidDateRejected = false;
 try {
