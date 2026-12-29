@@ -20,6 +20,7 @@ export class ResearchInstituteScreen {
     this.monteCarloProgress = null;
     this.monteCarloProgressElements = null;
     this.aliceCompanionFacilityId = null;
+    this.aliceCompanionDialogueMessage = "";
 
     this.controller.onChange = () => this.render();
     this.render();
@@ -196,6 +197,7 @@ export class ResearchInstituteScreen {
       this.notice = "";
       this.controller.returnToMap();
       this.aliceCompanionFacilityId = null;
+      this.aliceCompanionDialogueMessage = "";
       this.render();
     }));
     wrapper.appendChild(nav);
@@ -207,7 +209,13 @@ export class ResearchInstituteScreen {
     wrapper.appendChild(heading);
 
     if (this.aliceCompanionFacilityId === facility.facilityId) {
-      const companion = this.element("article", "institute-list-item today-alice-companion");
+      const companion = this.element("div", "today-alice-companion");
+      companion.style.display = "flex";
+      companion.style.alignItems = "center";
+      companion.style.gap = "16px";
+      companion.style.margin = "24px 0";
+      companion.style.flexWrap = "wrap";
+
       const companionImage = this.element("img", "today-alice-image");
       const dailyAlice = getDailyAliceStatus();
       companionImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
@@ -215,8 +223,25 @@ export class ResearchInstituteScreen {
       companionImage.style.display = "block";
       companionImage.style.width = "min(100%, 140px)";
       companionImage.style.height = "auto";
+      companionImage.style.flex = "0 0 140px";
       companion.appendChild(companionImage);
-      companion.appendChild(this.element("p", "", "アリスも一緒に来ています！"));
+
+      const dialogue = this.element(
+        "div",
+        "today-alice-companion-dialogue",
+        this.aliceCompanionDialogueMessage || "アリス「一緒に来られてうれしいです！」"
+      );
+      dialogue.style.flex = "1 1 240px";
+      dialogue.style.minWidth = "0";
+      dialogue.style.padding = "16px 20px";
+      dialogue.style.borderRadius = "18px";
+      dialogue.style.background = "#eef2ff";
+      dialogue.style.border = "1px solid #dbe3f5";
+      dialogue.style.lineHeight = "1.7";
+      dialogue.style.fontSize = "1.05rem";
+      dialogue.setAttribute("role", "status");
+      dialogue.setAttribute("aria-live", "polite");
+      companion.appendChild(dialogue);
       wrapper.appendChild(companion);
     }
 
@@ -984,8 +1009,9 @@ export class ResearchInstituteScreen {
             : `食堂で${item}を選択した。`
         });
         this.notice = aliceIsHere
-          ? `アリス「${aliceLine}」`
+          ? ""
           : `${item}を選択した記録をMemoryに保存しました。`;
+        this.aliceCompanionDialogueMessage = aliceIsHere ? `アリス「${aliceLine}」` : "";
         this.render();
       }));
     }
