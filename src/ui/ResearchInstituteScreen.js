@@ -179,7 +179,7 @@ export class ResearchInstituteScreen {
       case "library": return this.renderLibrary();
       case "editing_room": return this.renderEditingRoom();
       case "music_room": return this.renderMusicRoom();
-      case "gallery": return this.renderSimpleRoom("ギャラリー", ["CDジャケット", "イラスト", "設定画", "その他作品"], "展示作品の登録データがまだありません。");
+      case "gallery": return this.renderGallery();
       case "dining_room": return this.renderDiningRoom();
       case "alice_rooms": return this.renderAliceRooms();
       case "courtyard": return this.renderCourtyard();
@@ -1054,6 +1054,81 @@ export class ResearchInstituteScreen {
     cd.appendChild(boothRow);
     wrapper.appendChild(cd);
 
+    return wrapper;
+  }
+
+  renderGallery() {
+    const wrapper = this.element("div", "institute-content-stack");
+    const intro = this.panel(
+      "Four Lights, One Journey",
+      "アリス研究所 公式アートシリーズ"
+    );
+    intro.appendChild(this.element("p", "muted",
+      "可能性、探究、知恵、実現。アリス研究所の住人たちを描いた、四枚のポスター作品です。"));
+    intro.appendChild(this.element("p", "muted",
+      "可能性が芽吹き、好奇心が育ち、知恵と出会い、やがて星となるまでの旅路。"));
+    intro.appendChild(this.element("p", "muted",
+      "そして物語は終わりません。星に辿り着いた者も、また新しい可能性を見つけるのだから。"));
+    wrapper.appendChild(intro);
+
+    const gallery = this.element("section", "institute-panel");
+    gallery.appendChild(this.element("h3", "", "公式ポスター四部作"));
+    const grid = this.element("div", "institute-gallery-grid");
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 280px), 1fr))";
+    grid.style.gap = "1.25rem";
+    grid.style.alignItems = "start";
+
+    const works = [
+      {
+        title: "🌱 LITTLE ALICE - LES POSSIBILITÉS",
+        theme: "可能性",
+        file: "little_alice_poster.png",
+        alt: "LITTLE ALICE - LES POSSIBILITÉS の公式ポスター"
+      },
+      {
+        title: "📚 ALICE - LA CHERCHEUSE CURIEUSE",
+        theme: "探究",
+        file: "alice_poster.png",
+        alt: "ALICE - LA CHERCHEUSE CURIEUSE の公式ポスター"
+      },
+      {
+        title: "🎲 LE CHAT AUX DÉS - LE PROFESSEUR VOLANT",
+        theme: "知恵",
+        file: "dice_collar_cat_poster.png",
+        alt: "LE CHAT AUX DÉS - LE PROFESSEUR VOLANT の公式ポスター"
+      },
+      {
+        title: "⭐ FUTURE ALICE - L'ÉTOILE DU SAVOIR",
+        theme: "実現",
+        file: "future_alice_poster.jpeg",
+        alt: "FUTURE ALICE - L'ÉTOILE DU SAVOIR の公式ポスター"
+      }
+    ];
+
+    for (const work of works) {
+      const figure = this.element("figure", "institute-gallery-item");
+      figure.style.margin = "0";
+      const image = this.element("img", "institute-gallery-image");
+      image.src = `../assets/images/gallery/${work.file}`;
+      image.alt = work.alt;
+      image.loading = "lazy";
+      image.style.display = "block";
+      image.style.width = "100%";
+      image.style.height = "auto";
+      image.style.objectFit = "contain";
+      image.style.borderRadius = "8px";
+      figure.appendChild(image);
+      const caption = this.element("figcaption", "institute-gallery-caption");
+      caption.style.padding = "0.75rem 0.25rem";
+      caption.appendChild(this.element("strong", "", work.title));
+      caption.appendChild(this.element("p", "muted", work.theme));
+      figure.appendChild(caption);
+      grid.appendChild(figure);
+    }
+
+    gallery.appendChild(grid);
+    wrapper.appendChild(gallery);
     return wrapper;
   }
 
