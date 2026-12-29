@@ -52,6 +52,27 @@ export function getJapanDateKey(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+const INVITATION_DESTINATIONS = [
+  { facilityId: "library", facilityName: "図書室", message: "今日は図書室で、面白そうな本を探してみませんか？" },
+  { facilityId: "gallery", facilityName: "ギャラリー", message: "今日はギャラリーに行きませんか？新しい発見があるかもしれません！" },
+  { facilityId: "courtyard", facilityName: "中庭", message: "今日は中庭で、少しのんびり過ごしませんか？" },
+  { facilityId: "music_room", facilityName: "音楽室", message: "今日は音楽室に行ってみたいです。一緒に聴きましょう！" },
+  { facilityId: "dining_room", facilityName: "食堂", message: "食堂に行きませんか？何かおいしいものを食べたいです！" }
+];
+
+export function getDailyAliceInvitation(date = new Date()) {
+  const dateKey = getJapanDateKey(date);
+  let hash = 0;
+  for (let index = 0; index < dateKey.length; index += 1) {
+    hash = (hash * 31 + dateKey.charCodeAt(index)) >>> 0;
+  }
+
+  // Invitations appear on roughly one day in three and remain stable all day.
+  if (hash % 3 !== 0) return null;
+  const destination = INVITATION_DESTINATIONS[(Math.floor(hash / 3) >>> 0) % INVITATION_DESTINATIONS.length];
+  return { dateKey, ...destination };
+}
+
 export function getDailyAliceStatus(date = new Date()) {
   const dateKey = getJapanDateKey(date);
   let hash = 0;
