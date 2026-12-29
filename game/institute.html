@@ -177,6 +177,28 @@
       ResearchChallengeBridge
     } from "../src/institute/ResearchChallengeBridge.js";
 
+    // Development-only date override. Normal visits without this query parameter use the real Japan date.
+    const aliceTestDateKey = new URLSearchParams(window.location.search).get("aliceTestDate");
+    const aliceTestDateParts = aliceTestDateKey?.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const aliceTestDateCandidate = aliceTestDateParts
+      ? new Date(Date.UTC(
+          Number(aliceTestDateParts[1]),
+          Number(aliceTestDateParts[2]) - 1,
+          Number(aliceTestDateParts[3]),
+          3
+        ))
+      : null;
+    const validAliceTestDate = aliceTestDateCandidate &&
+      !Number.isNaN(aliceTestDateCandidate.getTime()) &&
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(aliceTestDateCandidate) === aliceTestDateKey
+      ? aliceTestDateCandidate
+      : null;
+
     const gameState = new GameState();
     const saveManager = new SaveManager(gameState);
     saveManager.load();
@@ -214,7 +236,9 @@
       documentRef: document,
       root: document.querySelector("#researchInstituteRoot"),
       controller: services.instituteController,
-      services
+      services,
+      dateProvider: validAliceTestDate ? () => new Date(validAliceTestDate) : undefined,
+      testDateKey: validAliceTestDate ? aliceTestDateKey : null
     });
 
     function importGameAchievements({ announce = false } = {}) {
