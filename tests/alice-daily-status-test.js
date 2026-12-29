@@ -1,4 +1,4 @@
-import { getDailyAliceInvitation, getDailyAliceStatus, getJapanDateKey } from "../src/institute/AliceDailyStatus.js";
+import { getDailyAliceInvitation, getDailyAliceStatus, getJapanDateKey, getNextDailyAliceInvitation } from "../src/institute/AliceDailyStatus.js";
 
 const beforeJapanMidnight = new Date("2026-12-29T14:59:59.000Z");
 const atJapanMidnight = new Date("2026-12-29T15:00:00.000Z");
@@ -68,6 +68,16 @@ const stableInvitation = getDailyAliceInvitation(invitationDay);
 console.assert(
   JSON.stringify(stableInvitation) === JSON.stringify(getDailyAliceInvitation(invitationDay)),
   "same date always produces the same invitation"
+);
+
+const noInvitationDate = new Date("2026-12-29T03:00:00.000Z");
+const upcoming = getNextDailyAliceInvitation(noInvitationDate);
+console.assert(upcoming !== null, "the next invitation can be found within the rotation cycle");
+console.assert(upcoming.dateKey > getJapanDateKey(noInvitationDate),
+  "the next invitation is later than the current Japan date");
+console.assert(
+  JSON.stringify(upcoming) === JSON.stringify(getNextDailyAliceInvitation(noInvitationDate)),
+  "the next invitation is deterministic"
 );
 
 console.log("Alice daily status tests: PASS");
