@@ -70,6 +70,10 @@ export function getDailyAliceInvitation(date = new Date()) {
   // destination repeats on consecutive invitation days.
   if (dayNumber % 3 !== 0) return null;
 
+  // Alice does not invite the player when she is angry or too sleepy.
+  const moodId = getDailyAliceStatus(date).moodId;
+  if (moodId === "angry" || moodId === "sleepy") return null;
+
   const invitationNumber = Math.floor(dayNumber / 3);
   const destination = INVITATION_DESTINATIONS[
     ((invitationNumber % INVITATION_DESTINATIONS.length) + INVITATION_DESTINATIONS.length)
