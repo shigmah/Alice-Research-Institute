@@ -963,19 +963,40 @@ export class ResearchInstituteScreen {
     const panel = this.panel("食堂", "アリスたちが食事をする生活施設です。");
     panel.appendChild(this.element("p", "muted", "メニュー例。選択すると日常Memoryに記録します。"));
     const menus = this.element("div", "institute-chip-list");
+    const aliceIsHere = this.aliceCompanionFacilityId === "dining_room";
+    const aliceFoodLines = {
+      "ドーナツ": "わあ、ドーナツですね！まん中の穴までおいしそうです！",
+      "ケーキ": "ケーキ大好きです！今日は一緒に甘いものを楽しみましょう！",
+      "紅茶": "いい香り……。ゆっくり紅茶を飲む時間って素敵ですね。",
+      "コラーチェ": "コラーチェですね！どんな味がするのか、わくわくします！"
+    };
+    if (aliceIsHere) {
+      panel.appendChild(this.element("p", "today-alice-dining-intro", "アリス「一緒に選びましょう！どれにしますか？」"));
+    }
     for (const item of ["ドーナツ", "ケーキ", "紅茶", "コラーチェ"]) {
       menus.appendChild(this.button(`${item}を選ぶ`, () => {
+        const aliceLine = aliceIsHere ? aliceFoodLines[item] : null;
         this.recordMemory({
           eventCategory: "daily",
-          title: `食堂で${item}を選んだ`,
-          description: `食堂で${item}を選択した。`
+          title: aliceIsHere ? `アリスと食堂で${item}を選んだ` : `食堂で${item}を選んだ`,
+          description: aliceIsHere
+            ? `アリスと一緒に食堂で${item}を選んだ。アリス：「${aliceLine}」`
+            : `食堂で${item}を選択した。`
         });
-        this.notice = `${item}を選択した記録をMemoryに保存しました。`;
+        this.notice = aliceIsHere
+          ? `アリス「${aliceLine}」`
+          : `${item}を選択した記録をMemoryに保存しました。`;
         this.render();
       }));
     }
     panel.appendChild(menus);
-    panel.appendChild(this.element("div", "institute-placeholder", "空腹度・機嫌の数値変化や好物専用会話は、アリスステータス仕様の整合後に接続します。"));
+    panel.appendChild(this.element(
+      "div",
+      "institute-placeholder",
+      aliceIsHere
+        ? "アリスと一緒に食堂で過ごしています。選んだメニューと会話は日常Memoryに記録されます。"
+        : "空腹度・機嫌の数値変化や好物専用会話は、アリスステータス仕様の整合後に接続します。"
+    ));
     return panel;
   }
 
