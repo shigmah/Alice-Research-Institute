@@ -200,7 +200,9 @@
       : null;
 
     const gameState = new GameState();
-    const saveManager = new SaveManager(gameState);
+    const saveManager = new SaveManager(gameState, validAliceTestDate
+      ? { savePath: `manekineko-save-alice-test-${aliceTestDateKey}` }
+      : {});
     saveManager.load();
 
     const challengeBridge = new ResearchChallengeBridge();
