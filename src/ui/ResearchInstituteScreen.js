@@ -114,7 +114,7 @@ export class ResearchInstituteScreen {
     const dailyAlice = getDailyAliceStatus();
     const aliceCard = this.element("div", "institute-list-item");
     const aliceImage = this.element("img", "today-alice-image");
-    aliceImage.src = `../assets/images/${dailyAlice.image}`;
+    aliceImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
     aliceImage.alt = `今日のアリス：${dailyAlice.label}`;
     aliceImage.loading = "eager";
     aliceImage.style.display = "block";
