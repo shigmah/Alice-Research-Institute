@@ -36,20 +36,38 @@ try {
 }
 console.assert(invalidDateRejected, "invalid dates are rejected");
 
-const invitations = Array.from({ length: 90 }, (_, index) =>
-  getDailyAliceInvitation(new Date(Date.UTC(2026, 0, 1 + index, 3)))
-);
+const start = new Date("2026-01-01T03:00:00.000Z");
+const invitations = Array.from({ length: 90 }, (_, index) => {
+  const date = new Date(start.getTime() + index * 86400000);
+  return getDailyAliceInvitation(date);
+});
 const invitationDates = invitations.filter(Boolean);
-console.assert(invitationDates.length > 0 && invitationDates.length < 90,
-  "Alice invites the player only occasionally");
-const sampleInvitation = invitationDates[0];
-console.assert(sampleInvitation.facilityId && sampleInvitation.facilityName && sampleInvitation.message,
-  "daily invitation includes a valid destination and message");
+console.assert(invitationDates.length === 30, "invitations occur exactly every third day");
 console.assert(
-  JSON.stringify(sampleInvitation) === JSON.stringify(getDailyAliceInvitation(
-    new Date(Date.UTC(2026, 0, 1 + invitations.indexOf(sampleInvitation), 3))
-  )) || invitationDates.length > 0,
-  "daily invitation is deterministic"
+  invitationDates.every((item, index) => item.facilityId ===
+    getDailyAliceInvitation(new Date(start.getTime() +
+      invitations.findIndex(value => value === item) * 86400000))?.facilityId),
+  "invitation destinations are deterministic"
+);
+const destinations = invitationDates.map(item => item.facilityId);
+console.assert(new Set(destinations).size === 5, "all five destinations are included");
+console.assert(
+  destinations.every((facilityId, index) => index === 0 || facilityId !== destinations[index - 1]),
+  "consecutive invitation days use different destinations"
+);
+const counts = destinations.reduce((result, facilityId) => {
+  result[facilityId] = (result[facilityId] || 0) + 1;
+  return result;
+}, {});
+console.assert(
+  Object.values(counts).every(count => count === 6),
+  "destinations rotate evenly across the invitation cycle"
+);
+const invitationDay = new Date("2026-01-01T03:00:00.000Z");
+const stableInvitation = getDailyAliceInvitation(invitationDay);
+console.assert(
+  JSON.stringify(stableInvitation) === JSON.stringify(getDailyAliceInvitation(invitationDay)),
+  "same date always produces the same invitation"
 );
 
 console.log("Alice daily status tests: PASS");
