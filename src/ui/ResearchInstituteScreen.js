@@ -209,6 +209,14 @@ export class ResearchInstituteScreen {
     wrapper.appendChild(heading);
 
     if (this.aliceCompanionFacilityId === facility.facilityId) {
+      const facilityGreetings = {
+        library: "アリス「わあ、本がいっぱい！どんな発見に出会えるか楽しみです。」",
+        gallery: "アリス「このポスターたち、どれも素敵ですね。一緒に見て回りましょう！」"
+      };
+      if (!this.aliceCompanionDialogueMessage) {
+        this.aliceCompanionDialogueMessage = facilityGreetings[facility.facilityId]
+          || "アリス「一緒に来られてうれしいです！」";
+      }
       const companion = this.element("div", "today-alice-companion");
       companion.style.display = "flex";
       companion.style.alignItems = "center";
@@ -242,6 +250,7 @@ export class ResearchInstituteScreen {
       dialogue.setAttribute("role", "status");
       dialogue.setAttribute("aria-live", "polite");
       companion.appendChild(dialogue);
+      this.aliceCompanionDialogueElement = dialogue;
       wrapper.appendChild(companion);
     }
 
@@ -1183,24 +1192,28 @@ export class ResearchInstituteScreen {
       {
         title: "🌱 LITTLE ALICE - LES POSSIBILITÉS",
         theme: "可能性",
+        aliceComment: "アリス「LITTLE ALICEですね！小さな一歩にも、たくさんの可能性が詰まっているんですね。」",
         file: "little_alice_poster.png",
         alt: "LITTLE ALICE - LES POSSIBILITÉS の公式ポスター"
       },
       {
         title: "📚 ALICE - LA CHERCHEUSE CURIEUSE",
         theme: "探究",
+        aliceComment: "アリス「これは私のポスターですね。好奇心を忘れずに、いろいろなことを探究していきたいです！」",
         file: "alice_poster.png",
         alt: "ALICE - LA CHERCHEUSE CURIEUSE の公式ポスター"
       },
       {
         title: "🎲 LE CHAT AUX DÉS - LE PROFESSEUR VOLANT",
         theme: "知恵",
+        aliceComment: "アリス「猫さんのポスターです！サイコロ首輪もかっこいいですね。」",
         file: "dice_collar_cat_poster.png",
         alt: "LE CHAT AUX DÉS - LE PROFESSEUR VOLANT の公式ポスター"
       },
       {
         title: "⭐ FUTURE ALICE - L'ÉTOILE DU SAVOIR",
         theme: "実現",
+        aliceComment: "アリス「未来の私……！いつかこんなふうに成長できたら素敵ですね。」",
         file: "future_alice_poster.jpeg",
         alt: "FUTURE ALICE - L'ÉTOILE DU SAVOIR の公式ポスター"
       }
@@ -1268,7 +1281,13 @@ export class ResearchInstituteScreen {
         }
       };
 
-      image.addEventListener("click", openPreview);
+      image.addEventListener("click", () => {
+        if (this.aliceCompanionFacilityId === "gallery" && this.aliceCompanionDialogueElement) {
+          this.aliceCompanionDialogueElement.textContent = work.aliceComment;
+          this.aliceCompanionDialogueMessage = work.aliceComment;
+        }
+        openPreview();
+      });
       image.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
