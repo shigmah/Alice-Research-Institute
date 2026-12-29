@@ -69,12 +69,12 @@ export class ResearchInstituteScreen {
 
   formatMemoryEventCategory(value) {
     const labels = {
-      conversation: "会話",
-      daily: "日常",
-      discovery: "発見",
-      observation: "観察"
+      conversation: "💬 会話",
+      daily: "🏡 日常",
+      discovery: "🔍 発見",
+      observation: "🔭 観察"
     };
-    return labels[value] ?? String(value ?? "その他");
+    return labels[value] ?? `📝 ${String(value ?? "その他")}`;
   }
 
   render() {
