@@ -179,7 +179,7 @@
 
     // Development-only date override. Normal visits without this query parameter use the real Japan date.
     const aliceTestDateKey = new URLSearchParams(window.location.search).get("aliceTestDate");
-    const aliceTestDateParts = aliceTestDateKey?.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+    const aliceTestDateParts = aliceTestDateKey?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const aliceTestDateCandidate = aliceTestDateParts
       ? new Date(Date.UTC(
           Number(aliceTestDateParts[1]),
