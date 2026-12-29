@@ -15,3 +15,6 @@ assert.match(screen, /getDailyAliceInvitation\(aliceDate\)/, "Alice's invitation
 assert.match(screen, /getNextDailyAliceInvitation\(aliceDate\)/, "the next invitation follows the test date");
 
 console.log("Alice test date mode tests: PASS");
+
+assert.match(html, /savePath: `manekineko-save-alice-test-\$\{aliceTestDateKey\}`/, "test date mode uses a separate save slot for each test date");
+assert.match(screen, /通常のセーブデータは変更せず、日付別のテスト用セーブデータを使用します。/, "the test mode warning explains save isolation");
