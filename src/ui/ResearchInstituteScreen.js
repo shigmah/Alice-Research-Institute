@@ -67,6 +67,16 @@ export class ResearchInstituteScreen {
     return `${get("year")}年${get("month")}月${get("day")}日 ${get("hour")}:${get("minute")}`;
   }
 
+  formatMemoryEventCategory(value) {
+    const labels = {
+      conversation: "会話",
+      daily: "日常",
+      discovery: "発見",
+      observation: "観察"
+    };
+    return labels[value] ?? String(value ?? "その他");
+  }
+
   render() {
     this.root.replaceChildren();
     this.root.appendChild(this.renderHeader());
@@ -1036,7 +1046,7 @@ export class ResearchInstituteScreen {
         const item = this.element("article", "institute-list-item");
         item.appendChild(this.element("strong", "", record.title));
         item.appendChild(this.element("p", "muted", record.description));
-        item.appendChild(this.element("small", "muted", `${record.eventCategory} / ${this.formatMemoryDateTime(record.occurredAt)}（日本時間）`));
+        item.appendChild(this.element("small", "muted", `${this.formatMemoryEventCategory(record.eventCategory)} / ${this.formatMemoryDateTime(record.occurredAt)}（日本時間）`));
         memory.appendChild(item);
       }
     }
