@@ -147,7 +147,7 @@ export class SaveManager {
     if (data.aliceInvitationState !== null && data.aliceInvitationState !== undefined) {
       const invitation = data.aliceInvitationState;
       if (!invitation || typeof invitation !== "object" || Array.isArray(invitation)) return false;
-      if (typeof invitation.dateKey !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(invitation.dateKey)) return false;
+      if (typeof invitation.dateKey !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(invitation.dateKey)) return false;
       if (invitation.accepted !== true) return false;
       if (typeof invitation.facilityId !== "string" || !invitation.facilityId.trim()) return false;
       if (typeof invitation.facilityName !== "string" || !invitation.facilityName.trim()) return false;
