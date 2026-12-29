@@ -191,6 +191,7 @@ function createScreen({
 } = {}) {
   let receivedOptions = null;
   let receivedMonteCarloOptions = null;
+  let recordedAnalysis = null;
   const screen = Object.create(ResearchInstituteScreen.prototype);
   screen.document = { createElement: tag => new StubElement(tag) };
   screen.notice = "";
@@ -199,8 +200,12 @@ function createScreen({
     gameState: {
       researchInstituteData: {
         researchEntries: [entry],
-        challengeResults: researchResults
+        challengeResults: researchResults,
+        memories: []
       }
+    },
+    recordStatisticsAnalysis: (id, result) => {
+      recordedAnalysis = { id, result };
     }
   };
   screen.services = {
@@ -237,7 +242,8 @@ function createScreen({
   return {
     screen,
     getReceivedOptions: () => receivedOptions,
-    getReceivedMonteCarloOptions: () => receivedMonteCarloOptions
+    getReceivedMonteCarloOptions: () => receivedMonteCarloOptions,
+    getRecordedAnalysis: () => recordedAnalysis
   };
 }
 
@@ -255,6 +261,9 @@ console.assert(happy.getReceivedOptions()?.challengeId === challengeId,
   "button click filters to the theme's configured challenge");
 console.assert(happy.screen.analysis === analysis,
   "analysis result is retained in the screen state");
+console.assert(happy.getRecordedAnalysis()?.id === themeId &&
+  happy.getRecordedAnalysis()?.result === analysis,
+  "successful analysis is registered with the institute controller");
 console.assert(happy.screen.notice.includes("統計分析が完了"),
   "successful analysis displays completion feedback");
 console.assert(happy.screen.latestTree.textContent.includes("出目分布の統計分析"),
@@ -359,6 +368,8 @@ try {
   console.error = previousConsoleError;
 }
 console.assert(broken.screen.analysis === null, "failed analysis clears stale result state");
+console.assert(broken.getRecordedAnalysis() === null,
+  "failed analysis is not registered as a completed observation");
 console.assert(broken.screen.notice.includes("ARE test failure"),
   "analysis errors are shown to the user");
 console.assert(broken.screen.latestTree.textContent.includes("ARE test failure"),

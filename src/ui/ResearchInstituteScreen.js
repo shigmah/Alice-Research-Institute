@@ -1,5 +1,8 @@
+import { DialogueScreen } from "./DialogueScreen.js";
+import { getDailyAliceInvitation, getDailyAliceStatus, getNextDailyAliceInvitation } from "../institute/AliceDailyStatus.js";
+
 export class ResearchInstituteScreen {
-  constructor({ documentRef = document, root, controller, services }) {
+  constructor({ documentRef = document, root, controller, services, dateProvider = () => new Date(), testDateKey = null }) {
     if (!root) throw new Error("root element is required");
     if (!controller || !services) throw new Error("controller and services are required");
 
@@ -7,6 +10,10 @@ export class ResearchInstituteScreen {
     this.root = root;
     this.controller = controller;
     this.services = services;
+    this.dateProvider = dateProvider;
+    this.testDateKey = testDateKey;
+    this.dialogueManager = services.dialogueManager ?? null;
+    this.dialogueScreen = new DialogueScreen({ documentRef });
     this.notice = "";
     this.analysis = null;
     this.monteCarlo = null;
@@ -14,6 +21,8 @@ export class ResearchInstituteScreen {
     this.monteCarloSimulationCount = 2000;
     this.monteCarloProgress = null;
     this.monteCarloProgressElements = null;
+    this.aliceCompanionFacilityId = null;
+    this.aliceCompanionDialogueMessage = "";
 
     this.controller.onChange = () => this.render();
     this.render();
@@ -44,10 +53,39 @@ export class ResearchInstituteScreen {
   render() {
     this.root.replaceChildren();
     this.root.appendChild(this.renderHeader());
+    if (this.testDateKey) {
+      this.root.appendChild(this.element(
+        "div",
+        "institute-notice",
+        `開発用テスト日付：${this.testDateKey}（日本時間）。通常のセーブデータは変更せず、日付別のテスト用セーブデータを使用します。`
+      ));
+    }
 
     if (this.notice) {
       const notice = this.element("div", "institute-notice", this.notice);
       this.root.appendChild(notice);
+    }
+
+    const dialogue = this.dialogueManager?.getCurrentDialogue?.() ?? null;
+    if (dialogue) {
+      this.root.appendChild(this.dialogueScreen.render({
+        session: dialogue,
+        onNext: () => {
+          this.dialogueManager.advance();
+          this.render();
+        },
+        onFinish: () => {
+          this.notice = `${dialogue.character.name}との会話をMemoryに記録しました。`;
+          this.dialogueManager.finish();
+          this.render();
+        },
+        onCancel: () => {
+          this.dialogueManager.cancel();
+          this.notice = "会話を中断しました。Memoryには記録していません。";
+          this.render();
+        }
+      }));
+      return;
     }
 
     const current = this.controller.getCurrentFacility();
@@ -83,9 +121,80 @@ export class ResearchInstituteScreen {
     intro.appendChild(summary);
     wrapper.appendChild(intro);
 
-    const today = this.panel("今日のアリス", "今日の行動提案・同行イベントは、会話や施設誘導などのイベント定義を接続した段階で表示します。");
-    today.appendChild(this.element("div", "institute-placeholder", "今日の提案はまだありません。"));
+    const today = this.panel("今日のアリス", "日本時間の0時に、その日のアリスの様子が切り替わります。");
+    const aliceDate = this.dateProvider();
+    const dailyAlice = getDailyAliceStatus(aliceDate);
+    const aliceCard = this.element("div", "institute-list-item");
+    const aliceImage = this.element("img", "today-alice-image");
+    aliceImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
+    aliceImage.alt = `今日のアリス：${dailyAlice.label}`;
+    aliceImage.loading = "eager";
+    aliceImage.style.display = "block";
+    aliceImage.style.width = "min(100%, 220px)";
+    aliceImage.style.height = "auto";
+    aliceImage.style.objectFit = "contain";
+    aliceCard.appendChild(aliceImage);
+    aliceCard.appendChild(this.element("h4", "", dailyAlice.label));
+    aliceCard.appendChild(this.element("p", "muted", dailyAlice.message));
+    aliceCard.appendChild(this.element("small", "muted", `今日の日付：${dailyAlice.dateKey}（日本時間）`));
+    today.appendChild(aliceCard);
     wrapper.appendChild(today);
+
+    const invitation = getDailyAliceInvitation(aliceDate);
+    const invitationState = data.aliceInvitationState;
+    const invitationCompletedToday = invitationState?.dateKey === dailyAlice.dateKey && invitationState?.accepted === true;
+    if (invitationCompletedToday) {
+      const completedPanel = this.panel("アリスからのお誘い", "今日はアリスとのお出かけを楽しみました！");
+      completedPanel.appendChild(this.element("p", "muted", `${invitationState.facilityName || "施設"}で一緒に過ごしました。また次のお誘いを楽しみにしましょう。`));
+      wrapper.appendChild(completedPanel);
+    } else if (invitation) {
+      const invitePanel = this.panel("アリスからのお誘い", "今日はアリスが一緒に行きたい場所があるようです。");
+      const inviteItem = this.element("article", "institute-list-item");
+      inviteItem.appendChild(this.element("p", "", invitation.message));
+      inviteItem.appendChild(this.button(`アリスと一緒に${invitation.facilityName}へ行く`, () => {
+        const destination = this.controller.getFacilities()
+          .find(item => item.facilityId === invitation.facilityId);
+        if (!destination || destination.state?.isUnlocked !== true) {
+          this.notice = "その施設は現在利用できません。";
+          this.render();
+          return;
+        }
+        const moved = this.controller.selectFacility(invitation.facilityId);
+        if (!moved) {
+          this.notice = "施設へ移動できませんでした。";
+          this.render();
+          return;
+        }
+        this.aliceCompanionFacilityId = invitation.facilityId;
+        this.controller.gameState.researchInstituteData.aliceInvitationState = {
+          dateKey: invitation.dateKey,
+          accepted: true,
+          facilityId: invitation.facilityId,
+          facilityName: invitation.facilityName
+        };
+        this.controller.notifyChanged();
+        this.notice = `アリスと一緒に${invitation.facilityName}へ向かいました。`;
+        this.render();
+      }));
+      invitePanel.appendChild(inviteItem);
+      wrapper.appendChild(invitePanel);
+    } else {
+      const nextInvitation = getNextDailyAliceInvitation(aliceDate);
+      const restMessage = dailyAlice.moodId === "angry"
+        ? "今日はアリスがぷんぷんしているので、お誘いはお休みです。"
+        : dailyAlice.moodId === "sleepy"
+          ? "今日はアリスが眠たそうなので、お誘いはお休みです。"
+          : "今日はアリスからのお誘いはお休みです。";
+      const restPanel = this.panel("アリスからのお誘い", restMessage);
+      if (nextInvitation) {
+        restPanel.appendChild(this.element(
+          "p",
+          "muted",
+          `次のお誘い：${nextInvitation.dateKey}（日本時間）／ ${nextInvitation.facilityName}`
+        ));
+      }
+      wrapper.appendChild(restPanel);
+    }
 
     const facilities = this.controller.getFacilities();
     const categories = [...new Set(facilities.map(item => item.category))];
@@ -131,6 +240,8 @@ export class ResearchInstituteScreen {
     nav.appendChild(this.button("← 見取り図へ戻る", () => {
       this.notice = "";
       this.controller.returnToMap();
+      this.aliceCompanionFacilityId = null;
+      this.aliceCompanionDialogueMessage = "";
       this.render();
     }));
     wrapper.appendChild(nav);
@@ -140,6 +251,52 @@ export class ResearchInstituteScreen {
       heading.appendChild(this.element("span", "facility-level", "Version 2.0 簡易実装"));
     }
     wrapper.appendChild(heading);
+
+    if (this.aliceCompanionFacilityId === facility.facilityId) {
+      const facilityGreetings = {
+        library: "アリス「わあ、本がいっぱい！どんな発見に出会えるか楽しみです。」",
+        gallery: "アリス「このポスターたち、どれも素敵ですね。一緒に見て回りましょう！」"
+      };
+      if (!this.aliceCompanionDialogueMessage) {
+        this.aliceCompanionDialogueMessage = facilityGreetings[facility.facilityId]
+          || "アリス「一緒に来られてうれしいです！」";
+      }
+      const companion = this.element("div", "today-alice-companion");
+      companion.style.display = "flex";
+      companion.style.alignItems = "center";
+      companion.style.gap = "16px";
+      companion.style.margin = "24px 0";
+      companion.style.flexWrap = "wrap";
+
+      const companionImage = this.element("img", "today-alice-image");
+      const dailyAlice = getDailyAliceStatus();
+      companionImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
+      companionImage.alt = "一緒に来たアリス";
+      companionImage.style.display = "block";
+      companionImage.style.width = "min(100%, 140px)";
+      companionImage.style.height = "auto";
+      companionImage.style.flex = "0 0 140px";
+      companion.appendChild(companionImage);
+
+      const dialogue = this.element(
+        "div",
+        "today-alice-companion-dialogue",
+        this.aliceCompanionDialogueMessage || "アリス「一緒に来られてうれしいです！」"
+      );
+      dialogue.style.flex = "1 1 240px";
+      dialogue.style.minWidth = "0";
+      dialogue.style.padding = "16px 20px";
+      dialogue.style.borderRadius = "18px";
+      dialogue.style.background = "#eef2ff";
+      dialogue.style.border = "1px solid #dbe3f5";
+      dialogue.style.lineHeight = "1.7";
+      dialogue.style.fontSize = "1.05rem";
+      dialogue.setAttribute("role", "status");
+      dialogue.setAttribute("aria-live", "polite");
+      companion.appendChild(dialogue);
+      this.aliceCompanionDialogueElement = dialogue;
+      wrapper.appendChild(companion);
+    }
 
     const content = this.renderFacilityContent(facility.facilityId);
     wrapper.appendChild(content);
@@ -152,8 +309,8 @@ export class ResearchInstituteScreen {
       case "experiment_room": return this.renderExperimentRoom();
       case "library": return this.renderLibrary();
       case "editing_room": return this.renderEditingRoom();
-      case "music_room": return this.renderSimpleRoom("音楽室", ["楽曲試聴", "楽曲解説", "アルバム紹介"], "音楽作品の登録データがまだありません。");
-      case "gallery": return this.renderSimpleRoom("ギャラリー", ["CDジャケット", "イラスト", "設定画", "その他作品"], "展示作品の登録データがまだありません。");
+      case "music_room": return this.renderMusicRoom();
+      case "gallery": return this.renderGallery();
       case "dining_room": return this.renderDiningRoom();
       case "alice_rooms": return this.renderAliceRooms();
       case "courtyard": return this.renderCourtyard();
@@ -257,6 +414,31 @@ export class ResearchInstituteScreen {
       this.analysis = analysis;
       this.monteCarlo = null;
       this.notice = `統計分析が完了しました。出目標本数：${analysis.faceObservationCount}回。`;
+
+      // Keep analysis rendering independent from Memory registration. A failed
+      // Memory write must not hide an otherwise successful statistical result.
+      try {
+        const memory = this.controller.recordStatisticsAnalysis(themeId, analysis);
+        if (!memory || typeof memory.memoryId !== "string" || !memory.memoryId) {
+          const detail = {
+            requestedThemeId: themeId,
+            analysisThemeId: analysis.themeId,
+            returnedMemory: memory ?? null
+          };
+          console.error("[ARE] Statistical analysis Memory registration returned no record:", detail);
+          this.notice += " ただし、Memoryへの記録を確認できませんでした。";
+        } else {
+          this.notice += ` Memory記録ID：${memory.memoryId}`;
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error("[ARE] Statistical analysis Memory registration failed:", {
+          requestedThemeId: themeId,
+          analysisThemeId: analysis.themeId,
+          error
+        });
+        this.notice += ` ただし、Memoryへの記録に失敗しました：${detail}`;
+      }
     } catch (error) {
       this.analysis = null;
       const detail = error instanceof Error ? error.message : String(error);
@@ -859,44 +1041,76 @@ export class ResearchInstituteScreen {
     const panel = this.panel("食堂", "アリスたちが食事をする生活施設です。");
     panel.appendChild(this.element("p", "muted", "メニュー例。選択すると日常Memoryに記録します。"));
     const menus = this.element("div", "institute-chip-list");
+    const aliceIsHere = this.aliceCompanionFacilityId === "dining_room";
+    const aliceFoodLines = {
+      "ドーナツ": "わあ、ドーナツですね！まん中の穴までおいしそうです！",
+      "ケーキ": "ケーキ大好きです！今日は一緒に甘いものを楽しみましょう！",
+      "紅茶": "いい香り……。ゆっくり紅茶を飲む時間って素敵ですね。",
+      "コラーチェ": "コラーチェですね！どんな味がするのか、わくわくします！"
+    };
+    if (aliceIsHere) {
+      panel.appendChild(this.element("p", "today-alice-dining-intro", "アリス「一緒に選びましょう！どれにしますか？」"));
+    }
     for (const item of ["ドーナツ", "ケーキ", "紅茶", "コラーチェ"]) {
       menus.appendChild(this.button(`${item}を選ぶ`, () => {
+        const aliceLine = aliceIsHere ? aliceFoodLines[item] : null;
         this.recordMemory({
           eventCategory: "daily",
-          title: `食堂で${item}を選んだ`,
-          description: `食堂で${item}を選択した。`
+          title: aliceIsHere ? `アリスと食堂で${item}を選んだ` : `食堂で${item}を選んだ`,
+          description: aliceIsHere
+            ? `アリスと一緒に食堂で${item}を選んだ。アリス：「${aliceLine}」`
+            : `食堂で${item}を選択した。`
         });
-        this.notice = `${item}を選択した記録をMemoryに保存しました。`;
+        this.notice = aliceIsHere
+          ? ""
+          : `${item}を選択した記録をMemoryに保存しました。`;
+        this.aliceCompanionDialogueMessage = aliceIsHere ? `アリス「${aliceLine}」` : "";
         this.render();
       }));
     }
     panel.appendChild(menus);
-    panel.appendChild(this.element("div", "institute-placeholder", "空腹度・機嫌の数値変化や好物専用会話は、アリスステータス仕様の整合後に接続します。"));
+    panel.appendChild(this.element(
+      "div",
+      "institute-placeholder",
+      aliceIsHere
+        ? "アリスと一緒に食堂で過ごしています。選んだメニューと会話は日常Memoryに記録されます。"
+        : "空腹度・機嫌の数値変化や好物専用会話は、アリスステータス仕様の整合後に接続します。"
+    ));
     return panel;
   }
 
   renderAliceRooms() {
     const panel = this.panel("三人のアリスの部屋", "アリス、LITTLE アリス、FUTURE アリスが生活する部屋です。");
     const people = this.element("div", "institute-character-grid");
-    for (const name of ["アリス", "LITTLE アリス", "FUTURE アリス"]) {
+    const characters = this.services.dialogueCatalog?.getCharacters?.() ?? [];
+
+    for (const character of characters) {
       const item = this.element("article", "institute-character-card");
-      item.appendChild(this.element("div", "character-mark", "👧"));
-      item.appendChild(this.element("strong", "", name));
-      item.appendChild(this.element("p", "muted", "会話内容は後続の会話イベント定義で接続します。"));
-      item.appendChild(this.button("話しかける", () => {
-        this.recordMemory({
-          eventCategory: "conversation",
-          title: `${name}に話しかけた`,
-          description: `プレイヤーが${name}に話しかけた。`
-        });
-        this.notice = `${name}との会話開始をMemoryに記録しました。`;
-        this.render();
-      }));
+      item.appendChild(this.element("div", "character-mark", character.icon ?? "👧"));
+      item.appendChild(this.element("strong", "", character.name));
+      item.appendChild(this.element("p", "muted", character.description));
+      item.appendChild(this.button("話しかける", () => this.startDialogue(character.characterId)));
       people.appendChild(item);
     }
+
     panel.appendChild(people);
-    panel.appendChild(this.element("div", "institute-placeholder", "会話内容はアリスの状態、研究進行、発見済みテーマ、過去のイベント、時間、プレイヤーの行動などに応じて変化する設計です。"));
+    if (characters.length === 0) {
+      panel.appendChild(this.element("div", "institute-placeholder", "会話できる人物はまだ登録されていません。"));
+    }
     return panel;
+  }
+
+  startDialogue(characterId) {
+    const started = this.dialogueManager?.start?.(characterId);
+    if (!started) {
+      this.notice = "会話を開始できませんでした。";
+      this.render();
+      return false;
+    }
+
+    this.notice = "";
+    this.render();
+    return true;
   }
 
   renderCourtyard() {
@@ -926,6 +1140,216 @@ export class ResearchInstituteScreen {
     panel.appendChild(items);
     panel.appendChild(this.element("div", "institute-placeholder", "観察による好奇心・機嫌・研究意欲の数値変化や、ランダム発生条件は仕様確定後に接続します。"));
     return panel;
+  }
+
+  renderMusicRoom() {
+    const wrapper = this.element("div", "institute-content-stack");
+
+    const music = this.panel(
+      "ZM オリジナル楽曲",
+      "音楽サークルZMによるオリジナル楽曲を紹介します。"
+    );
+    music.appendChild(this.element("p", "muted",
+      "YouTube公式チャンネルで、shigmah名義のオリジナル楽曲を試聴できます。"));
+    const channelLink = this.element("a", "institute-link", "ZM公式YouTubeチャンネルで聴く");
+    channelLink.href = "https://www.youtube.com/@shigmah";
+    channelLink.target = "_blank";
+    channelLink.rel = "noopener noreferrer";
+    music.appendChild(channelLink);
+    wrapper.appendChild(music);
+
+    const releases = [
+      ["【初音ミク】Always Sweet【C105クロスフェード】", "https://youtu.be/9AjqF5GwR-w"],
+      ["【初音ミク】ここはどこ【C104クロスフェード】", "https://youtu.be/xZd7AljlUK8"],
+      ["【初音ミク】あなたは誰？【C103クロスフェード】", "https://youtu.be/UuSksdtAwws"],
+      ["【初音ミク】ねえ待って【C102クロスフェード】", "https://youtu.be/Empid-rOMqU"],
+      ["【初音ミク】Cheshire Cat【M3 2023春クロスフェード】", "https://youtu.be/-DJYW4qSmbc"]
+    ];
+    const releasesPanel = this.panel(
+      "最近の作品・試聴動画",
+      "ZMの直近5作品のクロスフェード動画です。各リンクから試聴できます。"
+    );
+    releases.forEach(([title, url]) => {
+      const item = this.element("p", "music-release-item");
+      const link = this.element("a", "institute-link", title);
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.appendChild(link);
+      releasesPanel.appendChild(item);
+    });
+    wrapper.appendChild(releasesPanel);
+
+    const cd = this.panel(
+      "ゲーム内音楽CD",
+      "音楽サークルZMによる初音ミクオリジナル楽曲集です。"
+    );
+    cd.appendChild(this.element("p", "muted",
+      "ポップなロックを楽しめる作品です。会場頒布価格：1枚100円。"));
+    cd.appendChild(this.element("p", "muted",
+      "通販・ダウンロード販売は、以下のリンク先で行っております。"));
+    const melonbooksLink = this.element("a", "institute-link",
+      "【CD通販・ダウンロード販売】メロンブックス");
+    melonbooksLink.href = "https://www.melonbooks.co.jp/circle/index.php?circle_id=133556";
+    melonbooksLink.target = "_blank";
+    melonbooksLink.rel = "noopener noreferrer";
+    const melonbooksRow = this.element("p", "music-store-link");
+    melonbooksRow.appendChild(melonbooksLink);
+    cd.appendChild(melonbooksRow);
+
+    const boothLink = this.element("a", "institute-link",
+      "【ダウンロード販売】BOOTH");
+    boothLink.href = "https://shigmah.booth.pm/";
+    boothLink.target = "_blank";
+    boothLink.rel = "noopener noreferrer";
+    const boothRow = this.element("p", "music-store-link");
+    boothRow.appendChild(boothLink);
+    cd.appendChild(boothRow);
+    wrapper.appendChild(cd);
+
+    return wrapper;
+  }
+
+  renderGallery() {
+    const wrapper = this.element("div", "institute-content-stack");
+    const intro = this.panel(
+      "Four Lights, One Journey",
+      "アリス研究所 公式アートシリーズ"
+    );
+    intro.appendChild(this.element("p", "muted",
+      "可能性、探究、知恵、実現。アリス研究所の住人たちを描いた、四枚のポスター作品です。"));
+    intro.appendChild(this.element("p", "muted",
+      "可能性が芽吹き、好奇心が育ち、知恵と出会い、やがて星となるまでの旅路。"));
+    intro.appendChild(this.element("p", "muted",
+      "そして物語は終わりません。星に辿り着いた者も、また新しい可能性を見つけるのだから。"));
+    wrapper.appendChild(intro);
+
+    const gallery = this.element("section", "institute-panel");
+    gallery.appendChild(this.element("h3", "", "公式ポスター四部作"));
+    const grid = this.element("div", "institute-gallery-grid");
+    grid.style.display = "grid";
+    grid.style.gridTemplateColumns = "repeat(auto-fit, minmax(min(100%, 280px), 1fr))";
+    grid.style.gap = "1.25rem";
+    grid.style.alignItems = "start";
+
+    const works = [
+      {
+        title: "🌱 LITTLE ALICE - LES POSSIBILITÉS",
+        theme: "可能性",
+        aliceComment: "アリス「LITTLE ALICEですね！小さな一歩にも、たくさんの可能性が詰まっているんですね。」",
+        file: "little_alice_poster.png",
+        alt: "LITTLE ALICE - LES POSSIBILITÉS の公式ポスター"
+      },
+      {
+        title: "📚 ALICE - LA CHERCHEUSE CURIEUSE",
+        theme: "探究",
+        aliceComment: "アリス「これは私のポスターですね。好奇心を忘れずに、いろいろなことを探究していきたいです！」",
+        file: "alice_poster.png",
+        alt: "ALICE - LA CHERCHEUSE CURIEUSE の公式ポスター"
+      },
+      {
+        title: "🎲 LE CHAT AUX DÉS - LE PROFESSEUR VOLANT",
+        theme: "知恵",
+        aliceComment: "アリス「猫さんのポスターです！サイコロ首輪もかっこいいですね。」",
+        file: "dice_collar_cat_poster.png",
+        alt: "LE CHAT AUX DÉS - LE PROFESSEUR VOLANT の公式ポスター"
+      },
+      {
+        title: "⭐ FUTURE ALICE - L'ÉTOILE DU SAVOIR",
+        theme: "実現",
+        aliceComment: "アリス「未来の私……！いつかこんなふうに成長できたら素敵ですね。」",
+        file: "future_alice_poster.jpeg",
+        alt: "FUTURE ALICE - L'ÉTOILE DU SAVOIR の公式ポスター"
+      }
+    ];
+
+    for (const work of works) {
+      const figure = this.element("figure", "institute-gallery-item");
+      figure.style.margin = "0";
+      const image = this.element("img", "institute-gallery-image");
+      image.src = `../assets/images/gallery/${work.file}`;
+      image.alt = work.alt;
+      image.loading = "lazy";
+      image.style.display = "block";
+      image.style.width = "100%";
+      image.style.height = "auto";
+      image.style.objectFit = "contain";
+      image.style.borderRadius = "8px";
+      image.style.cursor = "zoom-in";
+      image.tabIndex = 0;
+      image.setAttribute("role", "button");
+      image.setAttribute("aria-label", `${work.title} を拡大表示`);
+
+      const openPreview = () => {
+        const dialog = this.element("dialog", "institute-gallery-dialog");
+        dialog.setAttribute("aria-label", work.title);
+        dialog.style.maxWidth = "min(94vw, 1100px)";
+        dialog.style.maxHeight = "94vh";
+        dialog.style.padding = "1rem";
+        dialog.style.border = "0";
+        dialog.style.borderRadius = "12px";
+        dialog.style.background = "#171717";
+        dialog.style.color = "#fff";
+        dialog.style.boxShadow = "0 12px 48px rgba(0, 0, 0, 0.45)";
+
+        const close = this.button("閉じる ✕", () => dialog.close(), {
+          className: "institute-gallery-close"
+        });
+        close.style.display = "block";
+        close.style.margin = "0 0 0.75rem auto";
+        dialog.appendChild(close);
+
+        const enlarged = this.element("img", "institute-gallery-enlarged-image");
+        enlarged.src = image.src;
+        enlarged.alt = work.alt;
+        enlarged.style.display = "block";
+        enlarged.style.maxWidth = "min(88vw, 1040px)";
+        enlarged.style.maxHeight = "82vh";
+        enlarged.style.width = "auto";
+        enlarged.style.height = "auto";
+        enlarged.style.objectFit = "contain";
+        dialog.appendChild(enlarged);
+
+        dialog.addEventListener("click", event => {
+          if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener("close", () => dialog.remove(), { once: true });
+        wrapper.appendChild(dialog);
+        if (typeof dialog.showModal === "function") {
+          dialog.showModal();
+          close.focus();
+        } else {
+          dialog.remove();
+          this.notice = "このブラウザでは画像の拡大表示に対応していません。";
+          this.render();
+        }
+      };
+
+      image.addEventListener("click", () => {
+        if (this.aliceCompanionFacilityId === "gallery" && this.aliceCompanionDialogueElement) {
+          this.aliceCompanionDialogueElement.textContent = work.aliceComment;
+          this.aliceCompanionDialogueMessage = work.aliceComment;
+        }
+        openPreview();
+      });
+      image.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openPreview();
+        }
+      });
+      figure.appendChild(image);
+      const caption = this.element("figcaption", "institute-gallery-caption");
+      caption.style.padding = "0.75rem 0.25rem";
+      caption.appendChild(this.element("strong", "", work.title));
+      caption.appendChild(this.element("p", "muted", work.theme));
+      figure.appendChild(caption);
+      grid.appendChild(figure);
+    }
+
+    gallery.appendChild(grid);
+    wrapper.appendChild(gallery);
+    return wrapper;
   }
 
   renderSimpleRoom(title, features, emptyMessage) {

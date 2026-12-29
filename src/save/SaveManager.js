@@ -6,7 +6,8 @@ const EMPTY_RESEARCH_INSTITUTE_DATA = Object.freeze({
   researchEntries: [],
   challengeResults: [],
   archiveRecords: [],
-  memories: []
+  memories: [],
+  aliceInvitationState: null
 });
 
 const VALID_THEME_STATUSES = new Set([
@@ -111,7 +112,8 @@ export class SaveManager {
         researchEntries: [],
         challengeResults: [],
         archiveRecords: [],
-        memories: []
+        memories: [],
+        aliceInvitationState: null
       },
       playerData: data.playerData ?? {}
     };
@@ -142,6 +144,14 @@ export class SaveManager {
     if (!hasUniqueIds(data.challengeResults, "resultId")) return false;
     if (!hasUniqueIds(data.archiveRecords, "archiveId")) return false;
     if (!hasUniqueIds(data.memories, "memoryId")) return false;
+    if (data.aliceInvitationState !== null && data.aliceInvitationState !== undefined) {
+      const invitation = data.aliceInvitationState;
+      if (!invitation || typeof invitation !== "object" || Array.isArray(invitation)) return false;
+      if (typeof invitation.dateKey !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(invitation.dateKey)) return false;
+      if (invitation.accepted !== true) return false;
+      if (typeof invitation.facilityId !== "string" || !invitation.facilityId.trim()) return false;
+      if (typeof invitation.facilityName !== "string" || !invitation.facilityName.trim()) return false;
+    }
 
     const themeIds = new Set(data.themeProgress.map(item => item.themeId));
     const resultIds = new Set(data.challengeResults.map(item => item.resultId));

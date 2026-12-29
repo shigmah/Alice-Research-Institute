@@ -10,6 +10,8 @@ import { ArchiveManager } from "./ArchiveManager.js";
 import { MemoryManager } from "./MemoryManager.js";
 import { AREInterface } from "./AREInterface.js";
 import { ResearchStatisticsAnalyzer } from "./ResearchStatisticsAnalyzer.js";
+import { DialogueCatalog } from "./DialogueCatalog.js";
+import { DialogueManager } from "./DialogueManager.js";
 
 export function createResearchInstituteServices({
   gameState,
@@ -71,6 +73,12 @@ export function createResearchInstituteServices({
     challengeCoordinator,
     saveManager
   });
+  const dialogueCatalog = new DialogueCatalog();
+  const dialogueManager = new DialogueManager({
+    gameState,
+    catalog: dialogueCatalog,
+    onComplete: memory => instituteController.recordAutomaticMemory(memory)
+  });
 
   return {
     facilityCatalog,
@@ -84,6 +92,8 @@ export function createResearchInstituteServices({
     archiveManager,
     memoryManager,
     areInterface,
-    statisticsAnalyzer
+    statisticsAnalyzer,
+    dialogueCatalog,
+    dialogueManager
   };
 }

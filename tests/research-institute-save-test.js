@@ -25,6 +25,8 @@ const manager = new SaveManager(state);
 console.assert(manager.save() === true, "save succeeds");
 const saved = JSON.parse(storage.get("manekineko-save"));
 console.assert(saved.gameState.researchInstituteData.memories.length === 1, "institute data is serialized");
+state.researchInstituteData.aliceInvitationState = { dateKey: "2026-11-05", accepted: true, facilityId: "dining_room", facilityName: "食堂" };
+console.assert(manager.save() === true, "save with completed Alice invitation succeeds");
 
 const restoredState = new GameState();
 const restoredManager = new SaveManager(restoredState);
@@ -33,6 +35,7 @@ console.assert(
   restoredState.researchInstituteData.memories[0].memoryId === "MEMORY_SAVE_TEST",
   "institute memory is restored"
 );
+console.assert(restoredState.researchInstituteData.aliceInvitationState?.facilityId === "dining_room", "completed Alice invitation is restored");
 
 // 2回目の保存では、直前の正常データがバックアップへ退避される。
 state.researchInstituteData.memories.push({
