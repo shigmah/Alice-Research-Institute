@@ -110,7 +110,7 @@ export class ResearchInstituteScreen {
 
   renderMap() {
     const wrapper = this.element("div", "institute-map-view");
-    const intro = this.panel("研究所見取り図", "施設を選択すると、その場所へ移動します。施設の訪問状況は保存されます。");
+    const intro = this.panel("研究所見取り図", "気になる施設を選んで、研究所を探検してみましょう。訪問した施設は記録されます。");
     const summary = this.element("div", "institute-summary");
     const data = this.controller.gameState.researchInstituteData;
     summary.append(
@@ -121,7 +121,7 @@ export class ResearchInstituteScreen {
     intro.appendChild(summary);
     wrapper.appendChild(intro);
 
-    const today = this.panel("今日のアリス", "日本時間の0時に、その日のアリスの様子が切り替わります。");
+    const today = this.panel("今日のアリス", "アリスの表情や気分は、毎日、日本時間の0時に切り替わります。");
     const aliceDate = this.dateProvider();
     const dailyAlice = getDailyAliceStatus(aliceDate);
     const aliceCard = this.element("div", "institute-list-item");
@@ -184,13 +184,13 @@ export class ResearchInstituteScreen {
         ? "今日はアリスがぷんぷんしているので、お誘いはお休みです。"
         : dailyAlice.moodId === "sleepy"
           ? "今日はアリスが眠たそうなので、お誘いはお休みです。"
-          : "今日はアリスからのお誘いはお休みです。";
+          : "今日はアリスからのお誘いはありません。また次のお誘いを楽しみにしていてくださいね。";
       const restPanel = this.panel("アリスからのお誘い", restMessage);
       if (nextInvitation) {
         restPanel.appendChild(this.element(
           "p",
           "muted",
-          `次のお誘い：${nextInvitation.dateKey}（日本時間）／ ${nextInvitation.facilityName}`
+          `次回のお誘い：${Number(nextInvitation.dateKey.slice(5, 7))}月${Number(nextInvitation.dateKey.slice(8, 10))}日（日本時間）\n行き先：${nextInvitation.facilityName}`
         ));
       }
       wrapper.appendChild(restPanel);
