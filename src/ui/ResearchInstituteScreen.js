@@ -1040,13 +1040,18 @@ export class ResearchInstituteScreen {
     melonbooksLink.href = "https://www.melonbooks.co.jp/circle/index.php?circle_id=133556";
     melonbooksLink.target = "_blank";
     melonbooksLink.rel = "noopener noreferrer";
-    cd.appendChild(melonbooksLink);
+    const melonbooksRow = this.element("p", "music-store-link");
+    melonbooksRow.appendChild(melonbooksLink);
+    cd.appendChild(melonbooksRow);
+
     const boothLink = this.element("a", "institute-link",
       "【ダウンロード販売】BOOTH");
     boothLink.href = "https://shigmah.booth.pm/";
     boothLink.target = "_blank";
     boothLink.rel = "noopener noreferrer";
-    cd.appendChild(boothLink);
+    const boothRow = this.element("p", "music-store-link");
+    boothRow.appendChild(boothLink);
+    cd.appendChild(boothRow);
     wrapper.appendChild(cd);
 
     return wrapper;
