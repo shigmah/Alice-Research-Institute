@@ -91,3 +91,17 @@ export function getDailyAliceStatus(date = new Date()) {
     ...mood
   };
 }
+
+export function getNextDailyAliceInvitation(date = new Date()) {
+  const startDateKey = getJapanDateKey(date);
+  const [year, month, day] = startDateKey.split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1, day));
+
+  for (let offset = 1; offset <= 15; offset += 1) {
+    const candidate = new Date(start.getTime() + offset * 86400000);
+    const invitation = getDailyAliceInvitation(candidate);
+    if (invitation) return invitation;
+  }
+  return null;
+}
+
