@@ -1,5 +1,5 @@
 import { DialogueScreen } from "./DialogueScreen.js";
-import { getDailyAliceStatus } from "../institute/AliceDailyStatus.js";
+import { getDailyAliceInvitation, getDailyAliceStatus } from "../institute/AliceDailyStatus.js";
 
 export class ResearchInstituteScreen {
   constructor({ documentRef = document, root, controller, services }) {
@@ -19,6 +19,7 @@ export class ResearchInstituteScreen {
     this.monteCarloSimulationCount = 2000;
     this.monteCarloProgress = null;
     this.monteCarloProgressElements = null;
+    this.aliceCompanionFacilityId = null;
 
     this.controller.onChange = () => this.render();
     this.render();
@@ -128,6 +129,28 @@ export class ResearchInstituteScreen {
     today.appendChild(aliceCard);
     wrapper.appendChild(today);
 
+    const invitation = getDailyAliceInvitation();
+    if (invitation) {
+      const invitePanel = this.panel("アリスからのお誘い", "今日はアリスが一緒に行きたい場所があるようです。");
+      const inviteItem = this.element("article", "institute-list-item");
+      inviteItem.appendChild(this.element("p", "", invitation.message));
+      inviteItem.appendChild(this.button(`アリスと一緒に${invitation.facilityName}へ行く`, () => {
+        const destination = this.controller.getFacilities()
+          .find(item => item.facilityId === invitation.facilityId);
+        if (!destination || destination.state?.isUnlocked !== true) {
+          this.notice = "その施設は現在利用できません。";
+          this.render();
+          return;
+        }
+        this.aliceCompanionFacilityId = invitation.facilityId;
+        this.notice = `アリスと一緒に${invitation.facilityName}へ向かいました。`;
+        this.controller.selectFacility(invitation.facilityId);
+        this.render();
+      }));
+      invitePanel.appendChild(inviteItem);
+      wrapper.appendChild(invitePanel);
+    }
+
     const facilities = this.controller.getFacilities();
     const categories = [...new Set(facilities.map(item => item.category))];
     for (const category of categories) {
@@ -172,6 +195,7 @@ export class ResearchInstituteScreen {
     nav.appendChild(this.button("← 見取り図へ戻る", () => {
       this.notice = "";
       this.controller.returnToMap();
+      this.aliceCompanionFacilityId = null;
       this.render();
     }));
     wrapper.appendChild(nav);
@@ -181,6 +205,20 @@ export class ResearchInstituteScreen {
       heading.appendChild(this.element("span", "facility-level", "Version 2.0 簡易実装"));
     }
     wrapper.appendChild(heading);
+
+    if (this.aliceCompanionFacilityId === facility.facilityId) {
+      const companion = this.element("article", "institute-list-item today-alice-companion");
+      const companionImage = this.element("img", "today-alice-image");
+      const dailyAlice = getDailyAliceStatus();
+      companionImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
+      companionImage.alt = "一緒に来たアリス";
+      companionImage.style.display = "block";
+      companionImage.style.width = "min(100%, 140px)";
+      companionImage.style.height = "auto";
+      companion.appendChild(companionImage);
+      companion.appendChild(this.element("p", "", "アリスも一緒に来ています！"));
+      wrapper.appendChild(companion);
+    }
 
     const content = this.renderFacilityContent(facility.facilityId);
     wrapper.appendChild(content);
