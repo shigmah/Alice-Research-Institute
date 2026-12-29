@@ -131,7 +131,13 @@ export class ResearchInstituteScreen {
     wrapper.appendChild(today);
 
     const invitation = getDailyAliceInvitation();
-    if (invitation) {
+    const invitationState = data.aliceInvitationState;
+    const invitationCompletedToday = invitationState?.dateKey === dailyAlice.dateKey && invitationState?.accepted === true;
+    if (invitationCompletedToday) {
+      const completedPanel = this.panel("アリスからのお誘い", "今日はアリスとのお出かけを楽しみました！");
+      completedPanel.appendChild(this.element("p", "muted", `${invitationState.facilityName || "施設"}で一緒に過ごしました。また次のお誘いを楽しみにしましょう。`));
+      wrapper.appendChild(completedPanel);
+    } else if (invitation) {
       const invitePanel = this.panel("アリスからのお誘い", "今日はアリスが一緒に行きたい場所があるようです。");
       const inviteItem = this.element("article", "institute-list-item");
       inviteItem.appendChild(this.element("p", "", invitation.message));
@@ -143,16 +149,33 @@ export class ResearchInstituteScreen {
           this.render();
           return;
         }
+        const moved = this.controller.selectFacility(invitation.facilityId);
+        if (!moved) {
+          this.notice = "施設へ移動できませんでした。";
+          this.render();
+          return;
+        }
         this.aliceCompanionFacilityId = invitation.facilityId;
+        this.controller.gameState.researchInstituteData.aliceInvitationState = {
+          dateKey: invitation.dateKey,
+          accepted: true,
+          facilityId: invitation.facilityId,
+          facilityName: invitation.facilityName
+        };
+        this.controller.notifyChanged();
         this.notice = `アリスと一緒に${invitation.facilityName}へ向かいました。`;
-        this.controller.selectFacility(invitation.facilityId);
         this.render();
       }));
       invitePanel.appendChild(inviteItem);
       wrapper.appendChild(invitePanel);
     } else {
       const nextInvitation = getNextDailyAliceInvitation();
-      const restPanel = this.panel("アリスからのお誘い", "今日はアリスからのお誘いはお休みです。");
+      const restMessage = dailyAlice.moodId === "angry"
+        ? "今日はアリスがぷんぷんしているので、お誘いはお休みです。"
+        : dailyAlice.moodId === "sleepy"
+          ? "今日はアリスが眠たそうなので、お誘いはお休みです。"
+          : "今日はアリスからのお誘いはお休みです。";
+      const restPanel = this.panel("アリスからのお誘い", restMessage);
       if (nextInvitation) {
         restPanel.appendChild(this.element(
           "p",
