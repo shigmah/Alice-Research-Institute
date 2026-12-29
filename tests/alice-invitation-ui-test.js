@@ -44,7 +44,7 @@ console.log("Alice invitation UI tests: PASS");
 
 const testDateProvider = source.includes("dateProvider = () => new Date()");
 assert.ok(testDateProvider, "the screen accepts an injectable date provider");
-assert.match(source, /getDailyAliceStatus\\(aliceDate\\)/, "daily mood uses the injected test date");
-assert.match(source, /getDailyAliceInvitation\\(aliceDate\\)/, "invitation uses the injected test date");
-assert.match(source, /getNextDailyAliceInvitation\\(aliceDate\\)/, "next invitation uses the injected test date");
+assert.match(source, /getDailyAliceStatus\(aliceDate\)/, "daily mood uses the injected test date");
+assert.match(source, /getDailyAliceInvitation\(aliceDate\)/, "invitation uses the injected test date");
+assert.match(source, /getNextDailyAliceInvitation\(aliceDate\)/, "next invitation uses the injected test date");
 assert.match(source, /開発用テスト日付：/, "test date mode is visibly marked in the UI");
