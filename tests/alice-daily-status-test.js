@@ -80,4 +80,11 @@ console.assert(
   "the next invitation is deterministic"
 );
 
+const moodBlockedDays = Array.from({ length: 180 }, (_, index) => new Date(start.getTime() + index * 86400000))
+  .filter(date => ["angry", "sleepy"].includes(getDailyAliceStatus(date).moodId));
+console.assert(moodBlockedDays.length > 0, "test range includes moods that should suppress invitations");
+for (const date of moodBlockedDays) {
+  console.assert(getDailyAliceInvitation(date) === null, "angry or sleepy Alice does not issue an invitation");
+}
+
 console.log("Alice daily status tests: PASS");
