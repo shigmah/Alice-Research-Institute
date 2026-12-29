@@ -178,7 +178,7 @@ export class ResearchInstituteScreen {
       case "experiment_room": return this.renderExperimentRoom();
       case "library": return this.renderLibrary();
       case "editing_room": return this.renderEditingRoom();
-      case "music_room": return this.renderSimpleRoom("音楽室", ["楽曲試聴", "楽曲解説", "アルバム紹介"], "音楽作品の登録データがまだありません。");
+      case "music_room": return this.renderMusicRoom();
       case "gallery": return this.renderSimpleRoom("ギャラリー", ["CDジャケット", "イラスト", "設定画", "その他作品"], "展示作品の登録データがまだありません。");
       case "dining_room": return this.renderDiningRoom();
       case "alice_rooms": return this.renderAliceRooms();
@@ -987,6 +987,35 @@ export class ResearchInstituteScreen {
     panel.appendChild(items);
     panel.appendChild(this.element("div", "institute-placeholder", "観察による好奇心・機嫌・研究意欲の数値変化や、ランダム発生条件は仕様確定後に接続します。"));
     return panel;
+  }
+
+  renderMusicRoom() {
+    const wrapper = this.element("div", "institute-content-stack");
+
+    const music = this.panel(
+      "ZM オリジナル楽曲",
+      "音楽サークルZMによるオリジナル楽曲を紹介します。"
+    );
+    music.appendChild(this.element("p", "muted",
+      "YouTube公式チャンネルで、shigmah名義のオリジナル楽曲を試聴できます。"));
+    const channelLink = this.element("a", "institute-link", "ZM公式YouTubeチャンネルで聴く");
+    channelLink.href = "https://www.youtube.com/@shigmah";
+    channelLink.target = "_blank";
+    channelLink.rel = "noopener noreferrer";
+    music.appendChild(channelLink);
+    wrapper.appendChild(music);
+
+    const cd = this.panel(
+      "ゲーム内音楽CD",
+      "音楽サークルZMによる初音ミクオリジナル楽曲集です。"
+    );
+    cd.appendChild(this.element("p", "muted",
+      "ポップなロックを楽しめる作品です。会場頒布価格：1枚100円。"));
+    cd.appendChild(this.element("p", "muted",
+      "通販・ダウンロード販売の案内は、配布ペーパーのお知らせをご覧ください。"));
+    wrapper.appendChild(cd);
+
+    return wrapper;
   }
 
   renderSimpleRoom(title, features, emptyMessage) {
