@@ -1005,6 +1005,28 @@ export class ResearchInstituteScreen {
     music.appendChild(channelLink);
     wrapper.appendChild(music);
 
+    const releases = [
+      ["【初音ミク】Always Sweet【C105クロスフェード】", "https://youtu.be/9AjqF5GwR-w"],
+      ["【初音ミク】ここはどこ【C104クロスフェード】", "https://youtu.be/xZd7AljlUK8"],
+      ["【初音ミク】あなたは誰？【C103クロスフェード】", "https://youtu.be/UuSksdtAwws"],
+      ["【初音ミク】ねえ待って【C102クロスフェード】", "https://youtu.be/Empid-rOMqU"],
+      ["【初音ミク】Cheshire Cat【M3 2023春クロスフェード】", "https://youtu.be/-DJYW4qSmbc"]
+    ];
+    const releasesPanel = this.panel(
+      "最近の作品・試聴動画",
+      "ZMの直近5作品のクロスフェード動画です。各リンクから試聴できます。"
+    );
+    releases.forEach(([title, url]) => {
+      const item = this.element("p", "music-release-item");
+      const link = this.element("a", "institute-link", title);
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      item.appendChild(link);
+      releasesPanel.appendChild(item);
+    });
+    wrapper.appendChild(releasesPanel);
+
     const cd = this.panel(
       "ゲーム内音楽CD",
       "音楽サークルZMによる初音ミクオリジナル楽曲集です。"
