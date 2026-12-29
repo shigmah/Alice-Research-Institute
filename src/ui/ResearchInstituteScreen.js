@@ -2,7 +2,7 @@ import { DialogueScreen } from "./DialogueScreen.js";
 import { getDailyAliceInvitation, getDailyAliceStatus, getNextDailyAliceInvitation } from "../institute/AliceDailyStatus.js";
 
 export class ResearchInstituteScreen {
-  constructor({ documentRef = document, root, controller, services }) {
+  constructor({ documentRef = document, root, controller, services, dateProvider = () => new Date(), testDateKey = null }) {
     if (!root) throw new Error("root element is required");
     if (!controller || !services) throw new Error("controller and services are required");
 
@@ -10,6 +10,8 @@ export class ResearchInstituteScreen {
     this.root = root;
     this.controller = controller;
     this.services = services;
+    this.dateProvider = dateProvider;
+    this.testDateKey = testDateKey;
     this.dialogueManager = services.dialogueManager ?? null;
     this.dialogueScreen = new DialogueScreen({ documentRef });
     this.notice = "";
@@ -51,6 +53,13 @@ export class ResearchInstituteScreen {
   render() {
     this.root.replaceChildren();
     this.root.appendChild(this.renderHeader());
+    if (this.testDateKey) {
+      this.root.appendChild(this.element(
+        "div",
+        "institute-notice",
+        `開発用テスト日付：${this.testDateKey}（日本時間）。実際の日時・セーブデータは変更されません。`
+      ));
+    }
 
     if (this.notice) {
       const notice = this.element("div", "institute-notice", this.notice);
@@ -113,7 +122,8 @@ export class ResearchInstituteScreen {
     wrapper.appendChild(intro);
 
     const today = this.panel("今日のアリス", "日本時間の0時に、その日のアリスの様子が切り替わります。");
-    const dailyAlice = getDailyAliceStatus();
+    const aliceDate = this.dateProvider();
+    const dailyAlice = getDailyAliceStatus(aliceDate);
     const aliceCard = this.element("div", "institute-list-item");
     const aliceImage = this.element("img", "today-alice-image");
     aliceImage.src = `../assets/images/today-alice/${dailyAlice.image}`;
@@ -130,7 +140,7 @@ export class ResearchInstituteScreen {
     today.appendChild(aliceCard);
     wrapper.appendChild(today);
 
-    const invitation = getDailyAliceInvitation();
+    const invitation = getDailyAliceInvitation(aliceDate);
     const invitationState = data.aliceInvitationState;
     const invitationCompletedToday = invitationState?.dateKey === dailyAlice.dateKey && invitationState?.accepted === true;
     if (invitationCompletedToday) {
@@ -169,7 +179,7 @@ export class ResearchInstituteScreen {
       invitePanel.appendChild(inviteItem);
       wrapper.appendChild(invitePanel);
     } else {
-      const nextInvitation = getNextDailyAliceInvitation();
+      const nextInvitation = getNextDailyAliceInvitation(aliceDate);
       const restMessage = dailyAlice.moodId === "angry"
         ? "今日はアリスがぷんぷんしているので、お誘いはお休みです。"
         : dailyAlice.moodId === "sleepy"
